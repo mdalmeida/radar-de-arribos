@@ -14,7 +14,7 @@
 <title>Radar: dónde conviene estar</title>
 <style>
   :root { --bg:#121418; --fg:#ECEEF2; --muted:#A3A9B5; --line:#3A3F4A; --card:#1E222A; --border:#2E3440;
-          --int:#F8FAFC; --dom:#60A5FA; --boat:#F8FAFC; }
+          --int:#E11D48; --dom:#60A5FA; --boat:#F8FAFC; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { margin:0; background:var(--bg); color:var(--fg);
@@ -116,7 +116,7 @@
   <div class="chart" id="chart"><div class="axis" id="axis"></div></div>
 
   <div class="legend">
-    <span><i class="sw" style="background:var(--int)"></i>Internacional</span>
+    <span><i class="sw" style="background:var(--int);box-shadow:0 0 0 1.5px #fff"></i>Internacional</span>
     <span><i class="sw" style="background:var(--dom)"></i>Cabotaje</span>
     <span><i class="sw" style="background:var(--boat);border-radius:2px"></i>Barco</span>
     <span>Tamaño = gente que sale</span>
@@ -383,7 +383,8 @@
         var btn = el('div', 'dot' + (a.m < tr ? ' far' : ''),
           'left:calc(50% + ' + jit + 'px - ' + size / 2 + 'px);top:' + (TOP + Math.max(0, a.m) * pxPerMin - size / 2) +
           'px;width:' + size + 'px;height:' + size + 'px;background:' + (COLORS[it.tipo] || COLORS.D) +
-          (it.tipo === 'barco' ? ';border-radius:3px' : ''));
+          (it.tipo === 'barco' ? ';border-radius:3px' : '') +
+          (it.tipo === 'I' ? ';box-shadow:0 0 0 2px #fff, 0 0 0 3px var(--bg)' : ''));
         btn.setAttribute('aria-hidden', 'true');
         col.appendChild(btn);
       });
