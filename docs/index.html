@@ -16,10 +16,11 @@
   :root { --bg:#121418; --fg:#ECEEF2; --muted:#A3A9B5; --line:#3A3F4A; --card:#1E222A; --border:#2E3440;
           --int:#F59E0B; --dom:#60A5FA; --boat:#2DD4BF; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin:0; background:var(--bg); color:var(--fg);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; -webkit-text-size-adjust:100%; }
   body { padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px); }
-  .wrap { max-width: 520px; margin: 0 auto; display:flex; flex-direction:column; gap:10px; height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 640px; }
+  .wrap { max-width: 520px; margin: 0 auto; display:flex; flex-direction:column; gap:10px; min-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   header { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; }
   .kicker { font-size:12px; color:var(--muted); letter-spacing:.04em; text-transform:uppercase; }
   h1 { margin:2px 0 0; font-size:21px; }
@@ -30,7 +31,7 @@
   .heads > div { flex:1; text-align:center; min-width:0; }
   .heads .n { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .heads .t { font-size:11px; color:var(--muted); margin-top:2px; }
-  .chart { position:relative; padding-left:0; overflow:hidden; flex:1; min-height:300px; }
+  .chart { position:relative; padding-left:0; overflow:hidden; flex:1; min-height:440px; }
   .axis { position:relative; width:42px; flex:none; }
   .tick { position:absolute; left:0; font-size:11px; color:var(--muted); transform:translateY(-50%); }
   .tick.now { color:var(--fg); font-weight:600; }
@@ -92,6 +93,16 @@
     </div>
     <div class="where"><span id="loc">Buscando ubicación…</span><br><span id="upd">cargando…</span></div>
   </header>
+
+  <div class="card" id="gpsNote" hidden style="border-color:#7a5b12">
+    <span class="small" id="gpsWhy"></span>
+    <button type="button" id="gpsRetry" style="align-self:flex-start;margin-top:4px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:#262B34;color:var(--fg);font:inherit;font-size:13px;cursor:pointer">Reintentar ubicación</button>
+  </div>
+
+  <div class="card" id="dataNote" hidden style="border-color:#7a5b12">
+    <span class="small" id="dataWhy"></span>
+    <button type="button" id="dataRetry" style="align-self:flex-start;margin-top:4px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:#262B34;color:var(--fg);font:inherit;font-size:13px;cursor:pointer">Reintentar ahora</button>
+  </div>
 
   <button class="card" id="reco" type="button">
     <span class="kicker">Mejor jugada ahora</span>
@@ -184,15 +195,26 @@
       .catch(function (e) { state.error = e; render(); });
   }
 
+  var watchId = null;
   function locate() {
-    if (!navigator.geolocation) { usePos(null); return; }
-    navigator.geolocation.watchPosition(function (p) {
+    if (!navigator.geolocation || !window.isSecureContext) { usePos(null, 'Este navegador no da la ubicación.'); return; }
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = navigator.geolocation.watchPosition(function (p) {
       usePos({ lat: p.coords.latitude, lon: p.coords.longitude });
-    }, function () { usePos(null); }, { enableHighAccuracy: false, maximumAge: 120000, timeout: 20000 });
+    }, function (err) {
+      usePos(null, err && err.code === 1
+        ? 'No diste permiso de ubicación. En iPhone: Ajustes › Privacidad › Localización › Safari › "Al usar la app". En la Mac: Ajustes del Sistema › Privacidad › Localización, y activá tu navegador.'
+        : 'No encuentro tu ubicación ahora (sin señal o tardó mucho).');
+    }, { enableHighAccuracy: false, maximumAge: 120000, timeout: 20000 });
   }
-  function usePos(p) {
-    if (p) { state.pos = p; state.posLabel = 'Tu ubicación (GPS)'; }
-    else if (!state.pos) { state.pos = DEFAULT_POS; state.posLabel = DEFAULT_POS.label; }
+  function usePos(p, why) {
+    var note = document.getElementById('gpsNote');
+    if (p) { state.pos = p; state.posLabel = 'Tu ubicación (GPS)'; note.hidden = true; }
+    else {
+      if (!state.pos || state.posLabel !== 'Tu ubicación (GPS)') { state.pos = DEFAULT_POS; state.posLabel = DEFAULT_POS.label; }
+      document.getElementById('gpsWhy').textContent = (why || 'Sin ubicación.') + ' Mientras tanto calculo los tiempos desde Palermo.';
+      note.hidden = state.posLabel === 'Tu ubicación (GPS)';
+    }
     render();
   }
 
@@ -223,6 +245,22 @@
       upd.textContent = 'datos de las ' + hhmm(gen);
       if (age > 30) { upd.textContent += ' (viejos)'; upd.className = 'warn'; }
     }
+
+    // Avisos de datos con cómo resolverlos
+    var dn = document.getElementById('dataNote'), dw = document.getElementById('dataWhy');
+    var ageMin = state.data ? (now - new Date(state.data.generado_en)) / 60000 : null;
+    if (!state.data && state.error) {
+      dn.hidden = false;
+      dw.textContent = !navigator.onLine
+        ? 'Sin internet. Cuando vuelva la señal se actualiza solo.'
+        : 'Todavía no hay vuelos publicados. Si recién se instaló es normal: el robot publica cada 10 min. Si sigue así más de media hora, avisale a Marian. Se reintenta solo cada 2 min.';
+    } else if (ageMin !== null && ageMin > 30) {
+      dn.hidden = false;
+      dw.textContent = 'Los datos son de hace ' + Math.round(ageMin) + ' min: el robot de GitHub viene demorado o falló. Lo que ves puede estar viejo. Se reintenta solo cada 2 min; si pasa de una hora, avisale a Marian.';
+    } else if (state.data && state.error) {
+      dn.hidden = false;
+      dw.textContent = 'No pude actualizar (' + (navigator.onLine ? state.error.message : 'sin internet') + '). Te muestro lo último que tenía. Se reintenta solo.';
+    } else dn.hidden = true;
 
     var chart = document.getElementById('chart');
     var axis = document.getElementById('axis');
@@ -305,7 +343,7 @@
 
     if (!items.length) {
       var em = el('div', 'empty');
-      em.textContent = state.error ? 'Todavía no hay datos. Probá de nuevo en unos minutos.' : 'Cargando arribos…';
+      em.textContent = state.error ? 'Sin vuelos para mostrar todavía.' : 'Cargando arribos…';
       chart.appendChild(em);
     }
 
@@ -523,6 +561,9 @@
   }
 
   document.getElementById('back').addEventListener('click', closePanel);
+  document.getElementById('gpsRetry').addEventListener('click', locate);
+  document.getElementById('dataRetry').addEventListener('click', load);
+  window.addEventListener('online', load);
   document.getElementById('reco').addEventListener('click', function () {
     if (state.best) openPanel(state.best.pl.id, state.best.start, state.best.start + WINDOW_MIN);
   });
