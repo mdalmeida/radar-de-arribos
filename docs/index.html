@@ -14,7 +14,7 @@
 <title>Radar: dónde conviene estar</title>
 <style>
   :root { --bg:#121418; --fg:#ECEEF2; --muted:#A3A9B5; --line:#3A3F4A; --card:#1E222A; --border:#2E3440;
-          --int:#E11D48; --dom:#60A5FA; --boat:#F8FAFC; }
+          --int:#E11D48; --dom:#60A5FA; --boat:#F8FAFC; --otr:#F59E0B; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { margin:0; background:var(--bg); color:var(--fg);
@@ -42,7 +42,12 @@
   .heat { position:absolute; left:0; width:100%; top:0; height:100%; pointer-events:none; }
   .glow { position:absolute; left:-14px; right:-14px; pointer-events:none; mix-blend-mode:screen;
     background:radial-gradient(closest-side, rgba(255,90,40,.38), rgba(255,140,40,.16) 55%, rgba(255,140,40,0) 100%); }
-  .dot { position:absolute; border-radius:50%; box-shadow:0 0 0 2px var(--bg); pointer-events:none; }
+  .dot { position:absolute; border-radius:50%; box-shadow:0 0 0 2px var(--bg); pointer-events:none;
+    display:flex; align-items:center; justify-content:center; }
+  .dot svg { width:64%; height:64%; display:block; }
+  .olbl { position:absolute; left:0; right:0; text-align:center; font-size:9px; line-height:1.15; color:#E5E7EB; z-index:2;
+    pointer-events:none; text-shadow:0 0 3px #000, 0 0 3px #000; overflow-wrap:anywhere; }
+  .flag { font-size:15px; margin-right:4px; }
   .col { cursor:pointer; }
   .dot.far { opacity:.35; }
   .nowline { position:absolute; left:42px; right:0; top:0; height:1px; background:var(--fg); opacity:.5; }
@@ -119,6 +124,7 @@
     <span><i class="sw" style="background:var(--int);box-shadow:0 0 0 1.5px #fff"></i>Internacional</span>
     <span><i class="sw" style="background:var(--dom)"></i>Cabotaje</span>
     <span><i class="sw" style="background:var(--boat);border-radius:2px"></i>Barco</span>
+    <span><i class="sw" style="background:var(--otr)"></i>Crucero, partido o recital</span>
     <span>Tamaño = gente que sale</span>
   </div>
   <div class="legend">
@@ -167,12 +173,29 @@
     { id: 'EZE', name: 'Ezeiza',     lat: -34.8150, lon: -58.5348 },
     { id: 'AEP', name: 'Aeroparque', lat: -34.5592, lon: -58.4156 },
     { id: 'BQB', name: 'Buquebus',   lat: -34.5944, lon: -58.3706 },
-    { id: 'CEX', name: 'Colonia',    lat: -34.6339, lon: -58.3606 }
+    { id: 'CEX', name: 'Colonia',    lat: -34.6339, lon: -58.3606 },
+    // Otros: cruceros, partidos y recitales. Cada uno trae su propia ubicación.
+    { id: 'OTR', name: 'Otros', multi: true }
   ];
+  var OTROS_URL = 'https://raw.githubusercontent.com/mdalmeida/radar-de-arribos/datos/otros.json';
+  var OTHER_TYPES = { crucero: 'Crucero', futbol: 'Partido', evento: 'Recital / show' };
   var DEFAULT_POS = { lat: -34.5875, lon: -58.4200, label: 'Palermo (sin GPS)' };
-  var COLORS = { I: 'var(--int)', D: 'var(--dom)', barco: 'var(--boat)' };
+  var COLORS = { I: 'var(--int)', D: 'var(--dom)', barco: 'var(--boat)', crucero: 'var(--otr)', futbol: 'var(--otr)', evento: 'var(--otr)' };
+  // Íconos dentro de cada punto (trazos simples, 24x24).
+  var ICONS = {
+    plane: '<path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/>',
+    boat: '<path d="M4 15l1.5-5h13L20 15z"/><path d="M8 10V7h6l2 3"/><path d="M2 19c2 1.3 4 1.3 6 0s4-1.3 6 0 4 1.3 6 0" fill="none" stroke-width="2" stroke-linecap="round"/>',
+    cruise: '<path d="M3 14h18l-2.5 4h-13z"/><path d="M6 14v-3h12v3"/><path d="M9 11V8h6v3"/><path d="M11 8V5h2v3"/>',
+    ball: '<circle cx="12" cy="12" r="9" fill="none" stroke-width="2.4"/><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z"/>',
+    note: '<path d="M9 17.5V6l10-2v11.5" fill="none" stroke-width="2.4"/><circle cx="6.5" cy="17.5" r="2.8"/><circle cx="16.5" cy="15.5" r="2.8"/>'
+  };
+  function iconFor(it) {
+    var k = it.tipo === 'barco' ? 'boat' : it.tipo === 'crucero' ? 'cruise' : it.tipo === 'futbol' ? 'ball' : it.tipo === 'evento' ? 'note' : 'plane';
+    var ink = it.tipo === 'I' ? '#fff' : '#0F172A';
+    return '<svg viewBox="0 0 24 24" fill="' + ink + '" stroke="' + ink + '" stroke-width="0" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + '</svg>';
+  }
 
-  var state = { data: null, pos: null, posLabel: null, error: null, travel: {}, best: null, panel: null, wx: {} };
+  var state = { otros: [], data: null, pos: null, posLabel: null, error: null, travel: {}, best: null, panel: null, wx: {} };
 
   // ---------- tiempo de viaje aproximado (línea recta, sin tráfico)
   function km(a, b) {
@@ -200,7 +223,15 @@
     if (it.cuerpo === 'WB') return 220;
     return 120;
   }
+  function loadOtros() {
+    fetch(OTROS_URL + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { state.otros = j.items || []; render(); if (state.panel) drawPanel(); })
+      .catch(function () { /* sin otros no es grave: la columna queda vacía */ });
+  }
+  function allItems() { return ((state.data && state.data.items) || []).concat(state.otros || []); }
   function load() {
+    loadOtros();
     fetch(DATA_URL + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { state.data = j; state.error = null; render(); if (state.panel) drawPanel(); })
@@ -260,8 +291,10 @@
     pxPerMin *= dpr; top *= dpr;
     var ctx = cv.getContext('2d');
     var pts = arr.filter(function (a) { return a.m >= tr; }).map(function (a) {
-      var r = (16 + Math.sqrt(a.people) * 1.3) * dpr;            // radio del círculo (px)
-      return { y: top + a.m * pxPerMin, p: a.people, s2: 2 * (r / 2.2) * (r / 2.2), r: r };
+      // Un estadio lleno ya es "violeta": más gente no agranda la mancha.
+      var p = Math.min(a.people, 1400);
+      var r = (16 + Math.sqrt(p) * 1.3) * dpr;                   // radio del círculo (px)
+      return { y: top + a.m * pxPerMin, p: p, s2: 2 * (r / 2.2) * (r / 2.2), r: r };
     });
     if (!pts.length) return cv;
     var img = ctx.createImageData(W, H), data = img.data, cx = W / 2;
@@ -352,15 +385,15 @@
 
     var heads = document.getElementById('heads');
     heads.innerHTML = '';
-    var items = (state.data && state.data.items) || [];
+    var items = allItems();
     var best = null;
 
     PLACES.forEach(function (pl) {
-      var tr = travelMin(pos, pl);
+      var tr = pl.multi ? null : travelMin(pos, pl);
       var h = el('button', 'head'); h.type = 'button';
       h.addEventListener('click', function () { openPanel(pl.id, 0, SPAN_MIN); });
       var n = el('div', 'n'); n.textContent = pl.name;
-      var s = el('div', 't'); s.textContent = 'a ' + tr + ' min';
+      var s = el('div', 't'); s.textContent = pl.multi ? 'varios lugares' : 'a ' + tr + ' min';
       h.appendChild(n); h.appendChild(s); heads.appendChild(h);
 
       var colW = (chart.clientWidth - 42) / PLACES.length;
@@ -372,39 +405,67 @@
       var arr = items.filter(function (it) { return it.lugar === pl.id && it.salida_gente; })
         .map(function (it) {
           var m = (new Date(it.salida_gente) - now) / 60000;
-          return { it: it, m: m, people: estPeople(it) };
+          var t = pl.multi ? (typeof it.lat === 'number' ? travelMin(pos, it) : 30) : tr;
+          return { it: it, m: m, people: estPeople(it), tr: t, site: it.sitio || pl.id };
         })
         .filter(function (a) { return a.m >= -5 && a.m <= SPAN_MIN; })
         .sort(function (a, b) { return a.m - b.m; });
 
-      col.appendChild(heatCanvas(arr, tr, pxPerMin, TOP, chart.clientHeight, colW));
-      col.appendChild(el('div', 'block', 'height:' + (TOP + Math.min(tr, SPAN_MIN) * pxPerMin) + 'px'));
+      // Grupos: en "Otros" cada sitio suma su propio calor (un partido en River no se suma a un crucero).
+      var groups = {};
+      arr.forEach(function (a) { (groups[a.site] = groups[a.site] || []).push(a); });
+      Object.keys(groups).forEach(function (k) {
+        var g = groups[k];
+        col.appendChild(heatCanvas(g, g[0].tr, pxPerMin, TOP, chart.clientHeight, colW));
+      });
+      if (!pl.multi) col.appendChild(el('div', 'block', 'height:' + (TOP + Math.min(tr, SPAN_MIN) * pxPerMin) + 'px'));
       col.appendChild(el('div', 'rail'));
-      arr.forEach(function (a, i) {
-        var size = Math.round(6 + a.people / 45);
-        var jit = 0;
+      var lastLbl = {}, prevLbl = null;
+      arr.forEach(function (a) {
+        var size = Math.max(16, Math.min(30, Math.round(14 + a.people / 40)));
         var it = a.it;
-        var btn = el('div', 'dot' + (a.m < tr ? ' far' : ''),
-          'left:calc(50% + ' + jit + 'px - ' + size / 2 + 'px);top:' + (TOP + Math.max(0, a.m) * pxPerMin - size / 2) +
+        var top = TOP + Math.max(0, a.m) * pxPerMin;
+        var btn = el('div', 'dot' + (a.m < a.tr ? ' far' : ''),
+          'left:calc(50% - ' + size / 2 + 'px);top:' + (top - size / 2) +
           'px;width:' + size + 'px;height:' + size + 'px;background:' + (COLORS[it.tipo] || COLORS.D) +
-          (it.tipo === 'barco' ? ';border-radius:3px' : '') +
+          (it.tipo === 'barco' ? ';border-radius:5px' : '') +
           (it.tipo === 'I' ? ';box-shadow:0 0 0 2px #fff, 0 0 0 3px var(--bg)' : ''));
+        btn.innerHTML = iconFor(it);
         btn.setAttribute('aria-hidden', 'true');
         col.appendChild(btn);
+        // En "Otros", nombre corto del sitio debajo del punto (una vez por tanda).
+        if (pl.multi && (lastLbl[a.site] === undefined || a.m - lastLbl[a.site] > 50)) {
+          var name = String(a.site).split(' (')[0];
+          var ly = top + size / 2 + 2;
+          if (prevLbl && ly - prevLbl.y < 14) {
+            // Dos sitios a la misma hora: un solo rótulo con los dos nombres.
+            if (prevLbl.el.textContent.indexOf(name) < 0) prevLbl.el.textContent += ' · ' + name;
+            if (ly > prevLbl.y) { prevLbl.el.style.top = ly + 'px'; prevLbl.y = ly; }
+          } else {
+            var lb = el('div', 'olbl', 'top:' + ly + 'px');
+            lb.textContent = name;
+            col.appendChild(lb);
+            prevLbl = { y: ly, el: lb };
+          }
+          lastLbl[a.site] = a.m;
+        }
       });
       chart.appendChild(col);
-      state.travel[pl.id] = tr;
+      if (!pl.multi) state.travel[pl.id] = tr;
 
-      // mejor ventana de 40 min a la que llego a tiempo
-      for (var start = Math.max(0, tr); start <= SPAN_MIN - WINDOW_MIN; start += 5) {
-        var sum = 0;
-        arr.forEach(function (a) { if (a.m >= start && a.m < start + WINDOW_MIN) sum += a.people; });
-        // Puntaje: gente por minuto invertido (manejar hasta ahí + esperar).
-        var score = sum / (start + WINDOW_MIN);
-        if (sum > 0 && (!best || score > best.score)) {
-          best = { pl: pl, start: start, sum: sum, tr: tr, score: score };
+      // mejor ventana de 40 min a la que llego a tiempo (en "Otros", por sitio)
+      Object.keys(groups).forEach(function (k) {
+        var g = groups[k], gtr = g[0].tr;
+        for (var start = Math.max(0, gtr); start <= SPAN_MIN - WINDOW_MIN; start += 5) {
+          var sum = 0;
+          g.forEach(function (a) { if (a.m >= start && a.m < start + WINDOW_MIN) sum += a.people; });
+          // Puntaje: gente por minuto invertido (manejar hasta ahí + esperar).
+          var score = sum / (start + WINDOW_MIN);
+          if (sum > 0 && (!best || score > best.score)) {
+            best = { pl: pl, start: start, sum: sum, tr: gtr, score: score, site: pl.multi ? k : null };
+          }
         }
-      }
+      });
     });
     chart.appendChild(el('div', 'nowline', 'top:' + TOP + 'px'));
 
@@ -417,7 +478,7 @@
     var big = document.getElementById('recoBig'), small = document.getElementById('recoSmall');
     if (best) {
       var a = new Date(now.getTime() + best.start * 60000), z = new Date(a.getTime() + WINDOW_MIN * 60000);
-      big.textContent = best.pl.name + ', ' + hhmm(a) + ' a ' + hhmm(z);
+      big.textContent = (best.site || best.pl.name) + ', ' + hhmm(a) + ' a ' + hhmm(z);
       small.textContent = 'Salen ~' + Math.round(best.sum / 10) * 10 + ' personas en ' + WINDOW_MIN +
         ' min. Llegás en ~' + best.tr + ' min.';
       state.best = best;
@@ -465,6 +526,26 @@
     'ATLANTA': [33.75, -84.39, 'en', 10, 1], 'HOUSTON': [29.76, -95.37, 'en', 10.5, 1], 'DALLAS': [32.78, -96.80, 'en', 10.5, 1],
     'TORONTO': [43.65, -79.38, 'en', 11.5, 1], 'AUCKLAND': [-36.85, 174.76, 'en', 11.5, 1], 'SYDNEY': [-33.87, 151.21, 'en', 14, 1]
   };
+  // País de cada origen internacional, para la banderita.
+  var COUNTRY = {
+    'MONTEVIDEO': 'UY', 'PUNTA DEL ESTE': 'UY', 'COLONIA': 'UY', 'CARMELO': 'UY', 'SANTIAGO': 'CL', 'SANTIAGO DE CHILE': 'CL',
+    'PUNTA ARENAS': 'CL', 'ASUNCION': 'PY', 'LIMA': 'PE', 'BOGOTA': 'CO', 'SANTA CRUZ': 'BO', 'LA PAZ': 'BO', 'PANAMA': 'PA',
+    'CIUDAD DE MEXICO': 'MX', 'MEXICO': 'MX', 'CANCUN': 'MX', 'PUNTA CANA': 'DO', 'LA HABANA': 'CU', 'CARACAS': 'VE',
+    'SAO PAULO': 'BR', 'SAN PABLO': 'BR', 'RIO': 'BR', 'RIO DE JANEIRO': 'BR', 'FLORIANOPOLIS': 'BR', 'PORTO ALEGRE': 'BR',
+    'SALVADOR': 'BR', 'BELO HORIZONTE': 'BR', 'CURITIBA': 'BR', 'BRASILIA': 'BR', 'RECIFE': 'BR', 'MACEIO': 'BR', 'NATAL': 'BR',
+    'ADDIS ABABA': 'ET', 'ADDIS ABEBA': 'ET', 'MILAN': 'IT', 'ROME': 'IT', 'ROMA': 'IT', 'LOS ANGELES': 'US', 'WASHINGTON': 'US',
+    'MIAMI': 'US', 'NUEVA YORK': 'US', 'NEW YORK': 'US', 'ATLANTA': 'US', 'HOUSTON': 'US', 'DALLAS': 'US',
+    'MADRID': 'ES', 'BARCELONA': 'ES', 'PARIS': 'FR', 'LONDRES': 'GB', 'AMSTERDAM': 'NL', 'FRANCFORT': 'DE', 'FRANKFURT': 'DE',
+    'ZURICH': 'CH', 'LISBOA': 'PT', 'ESTAMBUL': 'TR', 'DOHA': 'QA', 'DUBAI': 'AE', 'TORONTO': 'CA', 'AUCKLAND': 'NZ', 'SYDNEY': 'AU'
+  };
+  var COUNTRY_NAME = { UY: 'Uruguay', CL: 'Chile', PY: 'Paraguay', PE: 'Perú', CO: 'Colombia', BO: 'Bolivia', PA: 'Panamá',
+    MX: 'México', DO: 'Rep. Dominicana', CU: 'Cuba', VE: 'Venezuela', BR: 'Brasil', ET: 'Etiopía', IT: 'Italia', US: 'Estados Unidos',
+    ES: 'España', FR: 'Francia', GB: 'Reino Unido', NL: 'Países Bajos', DE: 'Alemania', CH: 'Suiza', PT: 'Portugal', TR: 'Turquía',
+    QA: 'Qatar', AE: 'Emiratos Árabes', CA: 'Canadá', NZ: 'Nueva Zelanda', AU: 'Australia' };
+  function flagOf(cc) {
+    if (!cc) return '';
+    return String.fromCodePoint(0x1F1E6 + cc.charCodeAt(0) - 65, 0x1F1E6 + cc.charCodeAt(1) - 65);
+  }
   var BA = { lat: -34.60, lon: -58.38 };
   function norm(x) {
     return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
@@ -504,8 +585,8 @@
   }
   function temp(key) { var w = state.wx[key]; return w && typeof w.t === 'number' ? w.t : null; }
 
-  function openPanel(placeId, startMin, endMin) {
-    state.panel = { id: placeId, start: startMin, end: endMin };
+  function openPanel(placeId, startMin, endMin, site) {
+    state.panel = { id: placeId, start: startMin, end: endMin, site: site || null };
     document.getElementById('panel').hidden = false;
     window.scrollTo(0, 0);
     drawPanel();
@@ -526,7 +607,23 @@
     it: ['italiano', 'Benvenuti! Dove andiamo?'], fr: ['francés', 'Bienvenue ! On va où ?'], de: ['alemán', 'Willkommen! Wohin geht es?'] };
 
   // Datos para tener en cuenta con los pasajeros de UN vuelo (reglas fijas, sin IA).
+  function otherTips(r) {
+    if (r.tipo === 'futbol') return [
+      [['Salida de cancha: miles salen juntos, hay calles cortadas y tarifa dinámica alta. ', 0], ['Esperá a 4 o 5 cuadras, no en la puerta.', 1]],
+      [['El horario es estimado (90 min + entretiempo). Si hay alargue o penales, sale ~40 min más tarde.', 0]],
+      [['Evitá ir con camiseta o radio del partido: muchos van con los colores de cada equipo.', 0]]];
+    if (r.tipo === 'evento') return [
+      [['Sale todo el público junto al terminar: ', 0], ['pará en una calle lateral, lejos del embudo de la puerta.', 1]],
+      [['La hora es estimada (~2 h y media desde que empieza). Si hay soporte o bis, puede estirarse.', 0]],
+      [['Gente con ganas de charlar del show; tené cargador de celular a mano, muchos salen sin batería.', 0]]];
+    if (r.tipo === 'crucero') return [
+      [['Turistas extranjeros (inglés, portugués): ', 0], ['"Hi! Where are we going?"', 1]],
+      [['Bajan por tandas durante unas 3 horas. Muchos van a Caminito, San Telmo, Recoleta o directo a Ezeiza/Aeroparque.', 0]],
+      [['Los que terminan el crucero bajan con valijas grandes: bajate a abrir el baúl.', 0]]];
+    return [[['Nada especial.', 0]]];
+  }
   function tipsFor(r, placeId) {
+    if (r.lugar === 'OTR') return otherTips(r);
     var tips = [], here = temp('BA'), there = r.info ? temp(r.info.key) : null;
     var boat = r.tipo === 'barco';
     if (here !== null && there !== null) {
@@ -556,14 +653,19 @@
     var P = state.panel; if (!P) return;
     var pl = PLACES.filter(function (x) { return x.id === P.id; })[0];
     var now = new Date();
-    var items = (state.data && state.data.items) || [];
+    var items = allItems();
+    var multi = !!pl.multi;
+    var pos = state.pos || DEFAULT_POS;
     var rows = items.filter(function (it) {
       if (it.lugar !== P.id || !it.salida_gente) return false;
+      if (P.site && it.sitio !== P.site) return false;
       var m = (new Date(it.salida_gente) - now) / 60000;
       return m >= P.start - 10 && m <= P.end;
     }).map(function (it) {
       var r = Object.assign({}, it);
-      r.info = origInfo(it.origen); r.delay = delayMin(it); r.people = estPeople(it);
+      r.info = multi ? null : origInfo(it.origen); r.delay = multi ? 0 : delayMin(it); r.people = estPeople(it);
+      r.cc = r.tipo === 'I' && r.info ? COUNTRY[r.info.key] || '' : '';
+      r.tr = multi ? (typeof it.lat === 'number' ? travelMin(pos, it) : null) : state.travel[P.id];
       return r;
     }).sort(function (a, b) { return new Date(a.salida_gente) - new Date(b.salida_gente); });
 
@@ -571,9 +673,10 @@
     rows.forEach(function (r) { if (r.info) pts.push({ key: r.info.key, lat: r.info.o[0], lon: r.info.o[1] }); });
     fetchWeather(pts);
 
-    document.getElementById('pName').textContent = pl.name;
+    document.getElementById('pName').textContent = P.site ? String(P.site).split(' (')[0] : pl.name;
     var here = temp('BA');
-    document.getElementById('pWhere').textContent = 'a ' + (state.travel[P.id] || '?') + ' min' + (here !== null ? ' · acá ' + here + '°' : '');
+    var trTxt = multi ? (P.site && rows[0] && rows[0].tr ? 'a ' + rows[0].tr + ' min' : 'cruceros, partidos y shows') : 'a ' + (state.travel[P.id] || '?') + ' min';
+    document.getElementById('pWhere').textContent = trTxt + (here !== null ? ' · acá ' + here + '°' : '');
     var a = new Date(now.getTime() + P.start * 60000), z = new Date(now.getTime() + P.end * 60000);
     document.getElementById('pRange').textContent = rows.length
       ? 'Arribos de ' + hhmm(a) + ' a ' + hhmm(z) + ' (' + rows.length + '). La hora es cuando la gente sale por la puerta.'
@@ -584,8 +687,8 @@
     var nInt = rows.filter(function (r) { return r.tipo === 'I'; }).length;
     document.getElementById('pSum').textContent = rows.length
       ? rows.length + (rows.length === 1 ? ' arribo' : ' arribos') + ' · ~' + Math.round(total / 10) * 10 + ' personas' +
-        (P.id === 'BQB' || P.id === 'CEX' ? '' : ' · ' + nInt + (nInt === 1 ? ' internacional' : ' internacionales') + ', ' + (rows.length - nInt) + ' de cabotaje') +
-        (nLate ? ' · ' + nLate + (nLate === 1 ? ' demorado' : ' demorados') : ' · todos en hora')
+        (P.id === 'BQB' || P.id === 'CEX' || multi ? '' : ' · ' + nInt + (nInt === 1 ? ' internacional' : ' internacionales') + ', ' + (rows.length - nInt) + ' de cabotaje') +
+        (multi ? ' · horarios estimados' : nLate ? ' · ' + nLate + (nLate === 1 ? ' demorado' : ' demorados') : ' · todos en hora')
       : 'Nada para mostrar en esta ventana.';
 
     var list = document.getElementById('pList'); list.innerHTML = '';
@@ -594,13 +697,16 @@
       var sum = el('summary');
       var h = el('div', 'h'); var hb = el('b'); hb.textContent = hhmm(new Date(r.salida_gente)); h.appendChild(hb);
       var m = el('div', 'm');
-      var o = el('div', 'o'); o.textContent = pretty(r.origen) || (r.tipo === 'barco' ? 'Barco' : 'Vuelo');
-      var tr0 = state.travel[P.id] || 0;
+      var o = el('div', 'o');
+      if (r.cc) { var fl = el('span', 'flag'); fl.textContent = flagOf(r.cc); fl.setAttribute('aria-hidden', 'true'); o.appendChild(fl); }
+      o.appendChild(document.createTextNode(multi ? r.titulo || OTHER_TYPES[r.tipo] : pretty(r.origen) || (r.tipo === 'barco' ? 'Barco' : 'Vuelo')));
+      if (multi) { var ss = el('div', 's'); ss.textContent = r.sitio + (r.tr ? ' · a ' + r.tr + ' min' : ''); m.appendChild(o); o = ss; }
+      var tr0 = r.tr || 0;
       var mm = (new Date(r.salida_gente) - now) / 60000;
       if (mm < tr0) { var nl = el('div', 's'); nl.textContent = 'no llegás a tiempo'; m.appendChild(o); m.appendChild(nl); }
       else m.appendChild(o);
       var bd = el('div', 'badge' + (r.delay >= 15 ? ' late' : ''));
-      bd.textContent = r.delay >= 15 ? '+' + r.delay + ' min' : (/aterriz|arrib/i.test(r.estado || '') ? 'aterrizó' : 'en hora');
+      bd.textContent = multi ? OTHER_TYPES[r.tipo] || 'Otro' : r.delay >= 15 ? '+' + r.delay + ' min' : (/aterriz|arrib/i.test(r.estado || '') ? 'aterrizó' : 'en hora');
       var chev = el('span', 'chev');
       chev.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
       sum.appendChild(h); sum.appendChild(m); sum.appendChild(bd); sum.appendChild(chev);
@@ -609,7 +715,16 @@
       var facts = el('div', 'facts');
       var t = r.info ? temp(r.info.key) : null, here = temp('BA');
       var lang = r.info && LANG[r.info.o[2]] ? LANG[r.info.o[2]][0] : 'castellano';
-      [['Vuelo', r.vuelo || (r.tipo === 'barco' ? 'barco' : '?')],
+      var cap = r.capacidad ? ' (lugar para ' + r.capacidad.toLocaleString('es-AR') + ')' : '';
+      (multi ? [
+       ['Qué', OTHER_TYPES[r.tipo] || 'Otro'],
+       ['Dónde', r.sitio || '?'],
+       [r.tipo === 'crucero' ? 'Amarra' : 'Empieza', r.inicio ? hhmm(new Date(r.inicio)) : '?'],
+       ['Sale gente', '~' + hhmm(new Date(r.salida_gente)) + ' (estimado)'],
+       ['Gente', r.tipo === 'crucero' ? '~' + r.people + ' en esta tanda' : 'mucha' + cap],
+       ['Te queda', r.tr ? 'a ~' + r.tr + ' min' : '?'],
+       ['Fuente', r.fuente || '?']
+      ] : [['Vuelo', r.vuelo || (r.tipo === 'barco' ? 'barco' : '?')],
        ['Tipo', r.tipo === 'I' ? 'internacional' : r.tipo === 'barco' ? 'barco' : 'cabotaje'],
        ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
        [r.tipo === 'barco' ? 'Llega' : 'Aterriza', (r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?') + ' · sale ~' + hhmm(new Date(r.salida_gente))],
@@ -618,16 +733,17 @@
        ['Idioma', r.info ? lang : '?'],
        ['Viaje', r.info ? '~' + String(r.info.o[3]).replace('.', ',') + ' h' : '?'],
        ['Avión', r.tipo === 'barco' ? 'barco' : r.cuerpo === 'WB' ? 'grande (2 pasillos)' : r.cuerpo === 'NB' ? 'mediano' : '?']
-      ].forEach(function (f) {
+      ].concat(r.cc ? [['País', flagOf(r.cc) + ' ' + (COUNTRY_NAME[r.cc] || r.cc)]] : [])).forEach(function (f) {
         var d = el('div'); var bb = el('b'); bb.textContent = f[1]; d.appendChild(document.createTextNode(f[0])); d.appendChild(bb); facts.appendChild(d);
       });
       row.appendChild(facts);
       var tips = el('div', 'tips');
       tipsFor(r, P.id).forEach(function (tp) { tips.appendChild(tipLine(tp)); });
       row.appendChild(tips);
-      if (state.panel.open && state.panel.open[r.vuelo + r.salida_gente]) row.open = true;
+      var okey = (r.vuelo || r.titulo) + r.salida_gente;
+      if (state.panel.open && state.panel.open[okey]) row.open = true;
       row.addEventListener('toggle', function () {
-        state.panel.open = state.panel.open || {}; state.panel.open[r.vuelo + r.salida_gente] = row.open;
+        state.panel.open = state.panel.open || {}; state.panel.open[okey] = row.open;
       });
       list.appendChild(row);
     });
@@ -638,7 +754,7 @@
   document.getElementById('dataRetry').addEventListener('click', load);
   window.addEventListener('online', load);
   document.getElementById('reco').addEventListener('click', function () {
-    if (state.best) openPanel(state.best.pl.id, state.best.start, state.best.start + WINDOW_MIN);
+    if (state.best) openPanel(state.best.pl.id, state.best.start, state.best.start + WINDOW_MIN, state.best.site);
   });
 
   window.addEventListener('resize', render);
