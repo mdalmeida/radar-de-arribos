@@ -130,6 +130,12 @@ def ce_arrivals(day):
     return out
 
 
+# Datos crudos de la corrida, para arribos.json (la vista web).
+DATOS = {"vuelos": {}, "buquebus": [], "cexpress": []}
+JSON_VENTANA_ATRAS_MIN = 60
+JSON_VENTANA_ADELANTE_MIN = 240
+PAX_EST = {"WB": 220, "NB": 120, "BQB": 300, "CEX": 200}  # estimados [suposición]
+
 # ------------------------------------------------------------ utilidades
 def log(*a):
     print(*a, file=sys.stderr, flush=True)
@@ -262,6 +268,7 @@ def check_flights(now, st, ntfy):
                     raise RuntimeError(f"respuesta inesperada: {str(data)[:120]}")
                 for v in data:
                     vistos[v.get("id")] = v
+            DATOS["vuelos"][arpt] = list(vistos.values())
             source_ok(st, ntfy, f"aa2000_{arpt}", arpt)
         except Exception as e:  # noqa: BLE001
             source_fail(st, ntfy, f"aa2000_{arpt}", arpt, e)
@@ -339,6 +346,7 @@ def check_buquebus(now, st, ntfy):
             if not isinstance(data, dict) or "data" not in data:
                 raise RuntimeError(f"respuesta inesperada: {str(data)[:120]}")
             arribos += data["data"].get("arrivals") or []
+        DATOS["buquebus"] = arribos
         source_ok(st, ntfy, "buquebus", "Buquebus")
     except Exception as e:  # noqa: BLE001
         source_fail(st, ntfy, "buquebus", "Buquebus", e)
@@ -366,9 +374,74 @@ def check_colonia_express(now, st, ntfy):
             st["flags"]["ce_vencido"] = True
         return
     ayer = ce_arrivals(hoy - timedelta(days=1)) or []
+    DATOS["cexpress"] = ayer + lista + (ce_arrivals(hoy + timedelta(days=1)) or [])
     for origen, sale, llega in ayer + lista:
         key = f"CE:{llega.isoformat()}:{origen}"
         boat_alert(now, st, ntfy, key, "Colonia Express", f"{origen} (sale {sale})", llega, TERMINAL_CEXPRESS)
+
+
+# ------------------------------------------------------------ arribos.json
+def iso(dt):
+    return dt.isoformat(timespec="minutes") if dt else None
+
+
+def build_json(now):
+    desde = now - timedelta(minutes=JSON_VENTANA_ATRAS_MIN)
+    hasta = now + timedelta(minutes=JSON_VENTANA_ADELANTE_MIN)
+    items = []
+    for arpt, vuelos in DATOS["vuelos"].items():
+        for v in vuelos:
+            prog = parse_aa(v.get("stda"), now)
+            real = parse_aa(v.get("atda"), now)
+            est = real or parse_aa(v.get("etda"), now) or prog
+            if est is None or not (desde <= est <= hasta):
+                continue
+            intl = v.get("id_flight_reg") == "I" or v.get("sector") == "INT"
+            base = parse_aa(v.get("blockon"), now) or est
+            try:
+                pax = int(v.get("pasajeros") or 0) or None
+            except ValueError:
+                pax = None
+            cuerpo = v.get("acft_body") if v.get("acft_body") in ("WB", "NB") else None
+            items.append({
+                "lugar": arpt, "vuelo": (v.get("nro") or "").strip(),
+                "origen": (v.get("destorig") or "").strip(),
+                "hora_programada": iso(prog), "hora_estimada": iso(est),
+                "salida_gente": iso(base + timedelta(minutes=EXIT_MIN_INTERNACIONAL if intl else EXIT_MIN_CABOTAJE)),
+                "estado": (v.get("estes") or "").strip(), "tipo": "I" if intl else "D",
+                "cuerpo": cuerpo, "pasajeros": pax,
+                "pasajeros_est": pax or PAX_EST.get(cuerpo or "NB"),
+                "terminal": (v.get("termsec") or "").strip() or None,
+            })
+    origenes = {"COL": "Colonia", "MVD": "Montevideo", "PDP": "Punta del Este"}
+    vistos = set()
+    for a in DATOS["buquebus"]:
+        if a.get("arrivalPort") != "BUE":
+            continue
+        try:
+            llega = datetime.strptime(a["arrivalDate"], "%d/%m/%Y %H:%M").replace(tzinfo=TZ)
+        except (KeyError, ValueError):
+            continue
+        k = (a.get("sailingCode"), a["arrivalDate"])
+        if k in vistos or not (desde <= llega <= hasta):
+            continue
+        vistos.add(k)
+        items.append(_barco("BQB", origenes.get(a.get("departurePort"), a.get("departurePort")), llega, now))
+    for origen, _sale, llega in DATOS["cexpress"]:
+        if desde <= llega <= hasta:
+            items.append(_barco("CEX", origen, llega, now))
+    items.sort(key=lambda x: x["hora_estimada"])
+    return {"generado_en": iso(now), "items": items}
+
+
+def _barco(lugar, origen, llega, now):
+    return {
+        "lugar": lugar, "vuelo": None, "origen": origen,
+        "hora_programada": iso(llega), "hora_estimada": iso(llega),
+        "salida_gente": iso(llega + timedelta(minutes=BOAT_EXIT_MIN)),
+        "estado": "Arribado" if llega <= now else "Programado", "tipo": "barco",
+        "cuerpo": None, "pasajeros": None, "pasajeros_est": PAX_EST[lugar], "terminal": None,
+    }
 
 
 # -------------------------------------------------------------------- main
@@ -390,6 +463,13 @@ def main():
         except Exception as e:  # noqa: BLE001  un bug en una fuente no frena a las otras
             log(f"ERROR inesperado en {fn.__name__}: {e!r}")
     save_state(path, st, now)
+    out = os.environ.get("JSON_FILE", "public/arribos.json")
+    try:
+        os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+        with open(out, "w", encoding="utf-8") as f:
+            json.dump(build_json(now), f, ensure_ascii=False, indent=1)
+    except Exception as e:  # noqa: BLE001
+        log(f"ERROR escribiendo {out}: {e!r}")
     log(f"Avisos enviados: {ntfy.sent}")
 
 
