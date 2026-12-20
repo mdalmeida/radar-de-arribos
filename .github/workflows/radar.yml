@@ -38,16 +38,24 @@ jobs:
           TEST_NTFY: ${{ github.event.inputs.prueba == 'true' && '1' || '0' }}
         run: python3 radar.py
 
+      # Eventos, fútbol y cruceros (script aparte; si falla no frena el radar).
+      - name: Otros (eventos)
+        continue-on-error: true
+        env:
+          OTROS_FILE: public/otros.json
+        run: |
+          if [ -f otros.py ]; then mkdir -p public && python3 otros.py; fi
+
       # Publica arribos.json en la rama "datos" (un solo commit, se pisa cada vez)
       # para la vista web: raw.githubusercontent.com/mdalmeida/radar-de-arribos/datos/arribos.json
       - name: Publicar arribos.json
-        if: always() && hashFiles('public/arribos.json') != ''
+        if: always() && hashFiles('public/*.json') != ''
         run: |
           cd public
           git init -q -b datos
           git config user.name "radar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add arribos.json
+          git add *.json
           git commit -qm "datos $(date -u +%FT%TZ)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" datos
 
