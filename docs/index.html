@@ -230,37 +230,54 @@
   var HEAT_SIGMA = 8;     // minutos: cuánto se "derrama" cada arribo (~20 min de ancho)
   // Escalones: gente saliendo junta en ~20 min. Verde -> amarillo -> rojo -> violeta.
   var LEVELS = [[1000, [168, 85, 247]], [600, [239, 68, 68]], [250, [250, 204, 21]], [40, [34, 197, 94]]];
+  // Color con transición suave entre escalones (centrada en cada umbral).
+  var STOPS = [[40, [34, 197, 94]], [200, [34, 197, 94]], [300, [250, 204, 21]], [540, [250, 204, 21]], [660, [239, 68, 68]], [920, [239, 68, 68]], [1080, [168, 85, 247]]];
+  function smoothColor(d) {
+    if (d <= STOPS[0][0]) return STOPS[0][1];
+    for (var i = 1; i < STOPS.length; i++) {
+      if (d <= STOPS[i][0]) {
+        var a = STOPS[i - 1], b = STOPS[i], t = (d - a[0]) / (b[0] - a[0]);
+        return [a[1][0] + (b[1][0] - a[1][0]) * t, a[1][1] + (b[1][1] - a[1][1]) * t, a[1][2] + (b[1][2] - a[1][2]) * t];
+      }
+    }
+    return STOPS[STOPS.length - 1][1];
+  }
   function levelColor(d) {
     for (var i = 0; i < LEVELS.length; i++) if (d >= LEVELS[i][0]) return LEVELS[i][1];
     return null;
   }
-  // Mancha por columna: el ancho crece con la gente junta (más superposición = mancha más grande),
-  // sin pasarse a la columna de al lado; el color sale de los escalones.
+  // Cada arribo irradia un círculo degradé desde su punto. Donde los círculos se pisan,
+  // la gente se suma y el color sube de escalón: verde, amarillo, rojo, violeta.
   function heatCanvas(arr, tr, pxPerMin, top, height, colW) {
     var cv = el('canvas', 'heat');
     var dpr = Math.min(2, window.devicePixelRatio || 1);
-    var W = Math.max(10, Math.round(colW * dpr));
-    cv.width = W; cv.height = Math.max(1, Math.round(height * dpr));
+    var W = Math.max(10, Math.round(colW * dpr)), H = Math.max(1, Math.round(height * dpr));
+    cv.width = W; cv.height = H;
+    pxPerMin *= dpr; top *= dpr;
     var ctx = cv.getContext('2d');
-    var reach = arr.filter(function (a) { return a.m >= tr; });
-    if (!reach.length) return cv;
-    var two = 2 * HEAT_SIGMA * HEAT_SIGMA;
-    for (var y = 0; y < cv.height; y += 2) {
-      var m = (y / dpr - top) / pxPerMin;
-      if (m < tr - HEAT_SIGMA) continue;
-      var d = 0;
-      for (var i = 0; i < reach.length; i++) { var dt = m - reach[i].m; d += reach[i].people * Math.exp(-dt * dt / two); }
-      var c = levelColor(d);
-      if (!c) continue;
-      var half = W / 2 * Math.min(0.96, 0.3 + 0.66 * Math.sqrt(Math.min(1, d / 1200)));
-      var fade = Math.min(1, (d - 40) / 60);
-      var g = ctx.createRadialGradient(W / 2, y + 1, 0, W / 2, y + 1, half);
-      var rgb = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',';
-      g.addColorStop(0, rgb + (0.6 * fade).toFixed(3) + ')');
-      g.addColorStop(0.7, rgb + (0.45 * fade).toFixed(3) + ')');
-      g.addColorStop(1, rgb + '0)');
-      ctx.fillStyle = g; ctx.fillRect(W / 2 - half, y, half * 2, 2);
+    var pts = arr.filter(function (a) { return a.m >= tr; }).map(function (a) {
+      var r = (16 + Math.sqrt(a.people) * 1.3) * dpr;            // radio del círculo (px)
+      return { y: top + a.m * pxPerMin, p: a.people, s2: 2 * (r / 2.2) * (r / 2.2), r: r };
+    });
+    if (!pts.length) return cv;
+    var img = ctx.createImageData(W, H), data = img.data, cx = W / 2;
+    for (var y = 0; y < H; y++) {
+      var near = pts.filter(function (q) { return Math.abs(q.y - y) < q.r * 1.3; });
+      if (!near.length) continue;
+      for (var x = 0; x < W; x++) {
+        var dx = x - cx, d = 0;
+        for (var i = 0; i < near.length; i++) {
+          var dy = y - near[i].y;
+          d += near[i].p * Math.exp(-(dx * dx + dy * dy) / near[i].s2);
+        }
+        if (d < 25) continue;
+        var c = smoothColor(d);
+        var a = Math.min(0.7, 0.12 + 0.58 * Math.min(1, (d - 25) / 140));
+        var k = (y * W + x) * 4;
+        data[k] = c[0] | 0; data[k + 1] = c[1] | 0; data[k + 2] = c[2] | 0; data[k + 3] = Math.round(a * 255);
+      }
     }
+    ctx.putImageData(img, 0, 0);
     return cv;
   }
 
@@ -360,8 +377,8 @@
       col.appendChild(el('div', 'block', 'height:' + (TOP + Math.min(tr, SPAN_MIN) * pxPerMin) + 'px'));
       col.appendChild(el('div', 'rail'));
       arr.forEach(function (a, i) {
-        var size = Math.round(6 + a.people / 40);
-        var jit = i % 2 ? 5 : -5;
+        var size = Math.round(6 + a.people / 45);
+        var jit = 0;
         var it = a.it;
         var btn = el('div', 'dot' + (a.m < tr ? ' far' : ''),
           'left:calc(50% + ' + jit + 'px - ' + size / 2 + 'px);top:' + (TOP + Math.max(0, a.m) * pxPerMin - size / 2) +
