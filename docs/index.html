@@ -189,7 +189,11 @@
   }
 
   // ---------- datos
+  // Barcos: nadie publica cuántos viajan, así que se usa la ocupación promedio
+  // (capacidad típica × ~75%): Buquebus ~900 lugares, Colonia Express ~400.
+  var BOAT_EST = { BQB: 700, CEX: 300 };
   function estPeople(it) {
+    if (it.tipo === 'barco' && !(it.pasajeros > 0) && BOAT_EST[it.lugar]) return BOAT_EST[it.lugar];
     if (typeof it.pasajeros_est === 'number') return it.pasajeros_est;
     if (typeof it.pasajeros === 'number' && it.pasajeros > 0) return it.pasajeros;
     if (it.tipo === 'barco') return 250;
