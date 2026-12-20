@@ -25,8 +25,8 @@ TZ = ZoneInfo("America/Argentina/Buenos_Aires")
 AIRPORTS = ["EZE", "AEP"]
 # Aviso anticipado: avisar cada vuelo cuando le faltan esta cantidad de minutos para aterrizar.
 FLIGHT_LEAD_MIN = 60
-# Además avisar cuando aterriza (confirmación). Apagado por defecto.
-ALERT_ON_LANDED = False
+# Además avisar cuando aterriza (confirmación).
+ALERT_ON_LANDED = True
 # Avisar solo aterrizajes de hace menos de esto (evita avisos viejos tras un corte).
 FLIGHT_MAX_AGE_MIN = 40
 # Minutos desde que toca tierra hasta que sale la gente (estimado).
