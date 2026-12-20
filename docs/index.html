@@ -14,12 +14,13 @@
 <title>Radar: dónde conviene estar</title>
 <style>
   :root { --bg:#121418; --fg:#ECEEF2; --muted:#A3A9B5; --line:#3A3F4A; --card:#1E222A; --border:#2E3440;
-          --int:#F59E0B; --dom:#60A5FA; --boat:#2DD4BF; }
+          --int:#E11D48; --dom:#60A5FA; --boat:#F8FAFC; --otr:#F59E0B; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin:0; background:var(--bg); color:var(--fg);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif; -webkit-text-size-adjust:100%; }
   body { padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px); }
-  .wrap { max-width: 520px; margin: 0 auto; display:flex; flex-direction:column; gap:10px; height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 640px; }
+  .wrap { max-width: 520px; margin: 0 auto; display:flex; flex-direction:column; gap:10px; min-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   header { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; }
   .kicker { font-size:12px; color:var(--muted); letter-spacing:.04em; text-transform:uppercase; }
   h1 { margin:2px 0 0; font-size:21px; }
@@ -30,7 +31,7 @@
   .heads > div { flex:1; text-align:center; min-width:0; }
   .heads .n { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .heads .t { font-size:11px; color:var(--muted); margin-top:2px; }
-  .chart { position:relative; padding-left:0; overflow:hidden; flex:1; min-height:300px; }
+  .chart { position:relative; padding-left:0; overflow:hidden; flex:1; min-height:440px; }
   .axis { position:relative; width:42px; flex:none; }
   .tick { position:absolute; left:0; font-size:11px; color:var(--muted); transform:translateY(-50%); }
   .tick.now { color:var(--fg); font-weight:600; }
@@ -38,10 +39,16 @@
   .rail { position:absolute; left:50%; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--line); }
   .block { position:absolute; left:0; right:0; top:0;
     background:repeating-linear-gradient(135deg, rgba(42,46,54,.85) 0 4px, rgba(26,29,35,.85) 4px 8px); }
+  .heat { position:absolute; left:0; width:100%; top:0; height:100%; pointer-events:none; }
   .glow { position:absolute; left:-14px; right:-14px; pointer-events:none; mix-blend-mode:screen;
     background:radial-gradient(closest-side, rgba(255,90,40,.38), rgba(255,140,40,.16) 55%, rgba(255,140,40,0) 100%); }
-  .dot { position:absolute; border-radius:50%; border:0; padding:0; box-shadow:0 0 0 2px var(--bg); cursor:pointer; }
-  .dot::after { content:""; position:absolute; inset:-10px; }
+  .dot { position:absolute; border-radius:50%; box-shadow:0 0 0 2px var(--bg); pointer-events:none;
+    display:flex; align-items:center; justify-content:center; }
+  .dot svg { width:64%; height:64%; display:block; }
+  .olbl { position:absolute; left:0; right:0; text-align:center; font-size:9px; line-height:1.15; color:#E5E7EB; z-index:2;
+    pointer-events:none; text-shadow:0 0 3px #000, 0 0 3px #000; overflow-wrap:anywhere; }
+  .flag { font-size:15px; margin-right:4px; }
+  .col { cursor:pointer; }
   .dot.far { opacity:.35; }
   .nowline { position:absolute; left:42px; right:0; top:0; height:1px; background:var(--fg); opacity:.5; }
   .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--muted); align-items:center; }
@@ -63,7 +70,7 @@
     display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; }
   .tips div { font-size:14px; line-height:1.45; color:#DDE1E8; }
   .row { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:12px; background:#181B21; }
-  .row .h { width:54px; flex:none; } .row .h b { font-size:15px; display:block; } .row .h span { font-size:11px; color:var(--muted); }
+  .row .h { width:48px; flex:none; } .row .h b { font-size:15px; display:block; } .row .h span { font-size:11px; color:var(--muted); }
   .row .m { flex:1; min-width:0; } .row .o { font-size:14px; font-weight:600; } .row .o span { color:var(--muted); font-weight:400; }
   .row .s { font-size:12px; color:var(--muted); margin-top:2px; }
   details.row { display:block; padding:0; }
@@ -71,9 +78,9 @@
   details.row > summary::-webkit-details-marker { display:none; }
   details.row .chev { color:var(--muted); transition:transform .15s; flex:none; margin-top:2px; }
   details.row[open] .chev { transform:rotate(90deg); }
-  .facts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 12px; padding:0 12px 4px 76px; font-size:12px; color:var(--muted); }
+  .facts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 12px; padding:0 12px 4px 70px; font-size:12px; color:var(--muted); }
   .facts b { display:block; color:var(--fg); font-size:13px; font-weight:600; }
-  .tips { padding:8px 12px 12px 76px; display:flex; flex-direction:column; gap:6px; }
+  .tips { padding:8px 12px 12px 70px; display:flex; flex-direction:column; gap:6px; }
   @media (prefers-reduced-motion: reduce) { details.row .chev { transition:none; } }
   .badge { font-size:11px; border-radius:6px; padding:3px 6px; flex:none; color:var(--muted); border:1px solid var(--border); }
   .badge.late { color:#121418; background:#FBBF24; border-color:#FBBF24; font-weight:600; }
@@ -93,6 +100,16 @@
     <div class="where"><span id="loc">Buscando ubicación…</span><br><span id="upd">cargando…</span></div>
   </header>
 
+  <div class="card" id="gpsNote" hidden style="border-color:#7a5b12">
+    <span class="small" id="gpsWhy"></span>
+    <button type="button" id="gpsRetry" style="align-self:flex-start;margin-top:4px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:#262B34;color:var(--fg);font:inherit;font-size:13px;cursor:pointer">Reintentar ubicación</button>
+  </div>
+
+  <div class="card" id="dataNote" hidden style="border-color:#7a5b12">
+    <span class="small" id="dataWhy"></span>
+    <button type="button" id="dataRetry" style="align-self:flex-start;margin-top:4px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:#262B34;color:var(--fg);font:inherit;font-size:13px;cursor:pointer">Reintentar ahora</button>
+  </div>
+
   <button class="card" id="reco" type="button">
     <span class="kicker">Mejor jugada ahora</span>
     <span class="big" id="recoBig">Calculando…</span>
@@ -104,13 +121,21 @@
   <div class="chart" id="chart"><div class="axis" id="axis"></div></div>
 
   <div class="legend">
-    <span><i class="sw" style="background:var(--int)"></i>Internacional</span>
+    <span><i class="sw" style="background:var(--int);box-shadow:0 0 0 1.5px #fff"></i>Internacional</span>
     <span><i class="sw" style="background:var(--dom)"></i>Cabotaje</span>
-    <span><i class="sw" style="background:var(--boat)"></i>Barco</span>
+    <span><i class="sw" style="background:var(--boat);border-radius:2px"></i>Barco</span>
+    <span><i class="sw" style="background:var(--otr)"></i>Crucero, partido o recital</span>
     <span>Tamaño = gente que sale</span>
+  </div>
+  <div class="legend">
+    <span>Gente saliendo junta:</span>
+    <span><i class="sw" style="border-radius:3px;background:#22C55E"></i>hasta 250</span>
+    <span><i class="sw" style="border-radius:3px;background:#FACC15"></i>250–600</span>
+    <span><i class="sw" style="border-radius:3px;background:#EF4444"></i>600–1000</span>
+    <span><i class="sw" style="border-radius:3px;background:#A855F7"></i>más de 1000</span>
     <span><i class="sw" style="border-radius:2px;width:14px;background:repeating-linear-gradient(135deg,#2A2E36 0 3px,#1A1D23 3px 6px)"></i>No llegás a tiempo</span>
   </div>
-  <div id="detail">Tocá un punto o el nombre de un lugar para ver el detalle.</div>
+  <div id="detail">Tocá una columna para ver sus arribos de las próximas 3 horas.</div>
 </div>
 
 <div id="panel" hidden>
@@ -129,7 +154,7 @@
       <div class="kicker">La tanda</div>
       <div class="small" id="pSum"></div>
     </div>
-    <div class="kicker" id="pRange"></div>
+    <div class="small" id="pRange" style="color:var(--muted)"></div>
     <div id="pList" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="fine">Tocá un vuelo para ver los datos y qué tener en cuenta con esos pasajeros.</div>
     <div class="fine">Uber te asigna el pasajero al azar: estos datos son de la tanda, no de tu pasajero. Clima: Open-Meteo.</div>
@@ -148,12 +173,29 @@
     { id: 'EZE', name: 'Ezeiza',     lat: -34.8150, lon: -58.5348 },
     { id: 'AEP', name: 'Aeroparque', lat: -34.5592, lon: -58.4156 },
     { id: 'BQB', name: 'Buquebus',   lat: -34.5944, lon: -58.3706 },
-    { id: 'CEX', name: 'Colonia',    lat: -34.6339, lon: -58.3606 }
+    { id: 'CEX', name: 'Colonia',    lat: -34.6339, lon: -58.3606 },
+    // Otros: cruceros, partidos y recitales. Cada uno trae su propia ubicación.
+    { id: 'OTR', name: 'Otros', multi: true }
   ];
+  var OTROS_URL = 'https://raw.githubusercontent.com/mdalmeida/radar-de-arribos/datos/otros.json';
+  var OTHER_TYPES = { crucero: 'Crucero', futbol: 'Partido', evento: 'Recital / show' };
   var DEFAULT_POS = { lat: -34.5875, lon: -58.4200, label: 'Palermo (sin GPS)' };
-  var COLORS = { I: 'var(--int)', D: 'var(--dom)', barco: 'var(--boat)' };
+  var COLORS = { I: 'var(--int)', D: 'var(--dom)', barco: 'var(--boat)', crucero: 'var(--otr)', futbol: 'var(--otr)', evento: 'var(--otr)' };
+  // Íconos dentro de cada punto (trazos simples, 24x24).
+  var ICONS = {
+    plane: '<path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/>',
+    boat: '<path d="M4 15l1.5-5h13L20 15z"/><path d="M8 10V7h6l2 3"/><path d="M2 19c2 1.3 4 1.3 6 0s4-1.3 6 0 4 1.3 6 0" fill="none" stroke-width="2" stroke-linecap="round"/>',
+    cruise: '<path d="M3 14h18l-2.5 4h-13z"/><path d="M6 14v-3h12v3"/><path d="M9 11V8h6v3"/><path d="M11 8V5h2v3"/>',
+    ball: '<circle cx="12" cy="12" r="9" fill="none" stroke-width="2.4"/><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z"/>',
+    note: '<path d="M9 17.5V6l10-2v11.5" fill="none" stroke-width="2.4"/><circle cx="6.5" cy="17.5" r="2.8"/><circle cx="16.5" cy="15.5" r="2.8"/>'
+  };
+  function iconFor(it) {
+    var k = it.tipo === 'barco' ? 'boat' : it.tipo === 'crucero' ? 'cruise' : it.tipo === 'futbol' ? 'ball' : it.tipo === 'evento' ? 'note' : 'plane';
+    var ink = it.tipo === 'I' ? '#fff' : '#0F172A';
+    return '<svg viewBox="0 0 24 24" fill="' + ink + '" stroke="' + ink + '" stroke-width="0" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + '</svg>';
+  }
 
-  var state = { data: null, pos: null, posLabel: null, error: null, travel: {}, best: null, panel: null, wx: {} };
+  var state = { otros: [], data: null, pos: null, posLabel: null, error: null, travel: {}, best: null, panel: null, wx: {} };
 
   // ---------- tiempo de viaje aproximado (línea recta, sin tráfico)
   function km(a, b) {
@@ -170,30 +212,110 @@
   }
 
   // ---------- datos
+  // Barcos: nadie publica cuántos viajan, así que se usa la ocupación promedio
+  // (capacidad típica × ~75%): Buquebus ~900 lugares, Colonia Express ~400.
+  var BOAT_EST = { BQB: 700, CEX: 300 };
   function estPeople(it) {
+    if (it.tipo === 'barco' && !(it.pasajeros > 0) && BOAT_EST[it.lugar]) return BOAT_EST[it.lugar];
     if (typeof it.pasajeros_est === 'number') return it.pasajeros_est;
     if (typeof it.pasajeros === 'number' && it.pasajeros > 0) return it.pasajeros;
     if (it.tipo === 'barco') return 250;
     if (it.cuerpo === 'WB') return 220;
     return 120;
   }
+  function loadOtros() {
+    fetch(OTROS_URL + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { state.otros = j.items || []; render(); if (state.panel) drawPanel(); })
+      .catch(function () { /* sin otros no es grave: la columna queda vacía */ });
+  }
+  function allItems() { return ((state.data && state.data.items) || []).concat(state.otros || []); }
   function load() {
+    loadOtros();
     fetch(DATA_URL + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { state.data = j; state.error = null; render(); if (state.panel) drawPanel(); })
       .catch(function (e) { state.error = e; render(); });
   }
 
+  var watchId = null;
   function locate() {
-    if (!navigator.geolocation) { usePos(null); return; }
-    navigator.geolocation.watchPosition(function (p) {
+    if (!navigator.geolocation || !window.isSecureContext) { usePos(null, 'Este navegador no da la ubicación.'); return; }
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = navigator.geolocation.watchPosition(function (p) {
       usePos({ lat: p.coords.latitude, lon: p.coords.longitude });
-    }, function () { usePos(null); }, { enableHighAccuracy: false, maximumAge: 120000, timeout: 20000 });
+    }, function (err) {
+      usePos(null, err && err.code === 1
+        ? 'No diste permiso de ubicación. En iPhone: Ajustes › Privacidad › Localización › Safari › "Al usar la app". En la Mac: Ajustes del Sistema › Privacidad › Localización, y activá tu navegador.'
+        : 'No encuentro tu ubicación ahora (sin señal o tardó mucho).');
+    }, { enableHighAccuracy: false, maximumAge: 120000, timeout: 20000 });
   }
-  function usePos(p) {
-    if (p) { state.pos = p; state.posLabel = 'Tu ubicación (GPS)'; }
-    else if (!state.pos) { state.pos = DEFAULT_POS; state.posLabel = DEFAULT_POS.label; }
+  function usePos(p, why) {
+    var note = document.getElementById('gpsNote');
+    if (p) { state.pos = p; state.posLabel = 'Tu ubicación (GPS)'; note.hidden = true; }
+    else {
+      if (!state.pos || state.posLabel !== 'Tu ubicación (GPS)') { state.pos = DEFAULT_POS; state.posLabel = DEFAULT_POS.label; }
+      document.getElementById('gpsWhy').textContent = (why || 'Sin ubicación.') + ' Mientras tanto calculo los tiempos desde Palermo.';
+      note.hidden = state.posLabel === 'Tu ubicación (GPS)';
+    }
     render();
+  }
+
+  // ---------- calor: densidad de gente en el tiempo, escala fija (comparable entre lugares y horas)
+  var HEAT_SIGMA = 8;     // minutos: cuánto se "derrama" cada arribo (~20 min de ancho)
+  // Escalones: gente saliendo junta en ~20 min. Verde -> amarillo -> rojo -> violeta.
+  var LEVELS = [[1000, [168, 85, 247]], [600, [239, 68, 68]], [250, [250, 204, 21]], [40, [34, 197, 94]]];
+  // Color con transición suave entre escalones (centrada en cada umbral).
+  var STOPS = [[40, [34, 197, 94]], [200, [34, 197, 94]], [300, [250, 204, 21]], [540, [250, 204, 21]], [660, [239, 68, 68]], [920, [239, 68, 68]], [1080, [168, 85, 247]]];
+  function smoothColor(d) {
+    if (d <= STOPS[0][0]) return STOPS[0][1];
+    for (var i = 1; i < STOPS.length; i++) {
+      if (d <= STOPS[i][0]) {
+        var a = STOPS[i - 1], b = STOPS[i], t = (d - a[0]) / (b[0] - a[0]);
+        return [a[1][0] + (b[1][0] - a[1][0]) * t, a[1][1] + (b[1][1] - a[1][1]) * t, a[1][2] + (b[1][2] - a[1][2]) * t];
+      }
+    }
+    return STOPS[STOPS.length - 1][1];
+  }
+  function levelColor(d) {
+    for (var i = 0; i < LEVELS.length; i++) if (d >= LEVELS[i][0]) return LEVELS[i][1];
+    return null;
+  }
+  // Cada arribo irradia un círculo degradé desde su punto. Donde los círculos se pisan,
+  // la gente se suma y el color sube de escalón: verde, amarillo, rojo, violeta.
+  function heatCanvas(arr, tr, pxPerMin, top, height, colW) {
+    var cv = el('canvas', 'heat');
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var W = Math.max(10, Math.round(colW * dpr)), H = Math.max(1, Math.round(height * dpr));
+    cv.width = W; cv.height = H;
+    pxPerMin *= dpr; top *= dpr;
+    var ctx = cv.getContext('2d');
+    var pts = arr.filter(function (a) { return a.m >= tr; }).map(function (a) {
+      // Un estadio lleno ya es "violeta": más gente no agranda la mancha.
+      var p = Math.min(a.people, 1400);
+      var r = (16 + Math.sqrt(p) * 1.3) * dpr;                   // radio del círculo (px)
+      return { y: top + a.m * pxPerMin, p: p, s2: 2 * (r / 2.2) * (r / 2.2), r: r };
+    });
+    if (!pts.length) return cv;
+    var img = ctx.createImageData(W, H), data = img.data, cx = W / 2;
+    for (var y = 0; y < H; y++) {
+      var near = pts.filter(function (q) { return Math.abs(q.y - y) < q.r * 1.3; });
+      if (!near.length) continue;
+      for (var x = 0; x < W; x++) {
+        var dx = x - cx, d = 0;
+        for (var i = 0; i < near.length; i++) {
+          var dy = y - near[i].y;
+          d += near[i].p * Math.exp(-(dx * dx + dy * dy) / near[i].s2);
+        }
+        if (d < 25) continue;
+        var c = smoothColor(d);
+        var a = Math.min(0.7, 0.12 + 0.58 * Math.min(1, (d - 25) / 140));
+        var k = (y * W + x) * 4;
+        data[k] = c[0] | 0; data[k + 1] = c[1] | 0; data[k + 2] = c[2] | 0; data[k + 3] = Math.round(a * 255);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return cv;
   }
 
   // ---------- dibujo
@@ -224,6 +346,22 @@
       if (age > 30) { upd.textContent += ' (viejos)'; upd.className = 'warn'; }
     }
 
+    // Avisos de datos con cómo resolverlos
+    var dn = document.getElementById('dataNote'), dw = document.getElementById('dataWhy');
+    var ageMin = state.data ? (now - new Date(state.data.generado_en)) / 60000 : null;
+    if (!state.data && state.error) {
+      dn.hidden = false;
+      dw.textContent = !navigator.onLine
+        ? 'Sin internet. Cuando vuelva la señal se actualiza solo.'
+        : 'Todavía no hay vuelos publicados. Si recién se instaló es normal: el robot publica cada 10 min. Si sigue así más de media hora, avisale a Marian. Se reintenta solo cada 2 min.';
+    } else if (ageMin !== null && ageMin > 30) {
+      dn.hidden = false;
+      dw.textContent = 'Los datos son de hace ' + Math.round(ageMin) + ' min: el robot de GitHub viene demorado o falló. Lo que ves puede estar viejo. Se reintenta solo cada 2 min; si pasa de una hora, avisale a Marian.';
+    } else if (state.data && state.error) {
+      dn.hidden = false;
+      dw.textContent = 'No pude actualizar (' + (navigator.onLine ? state.error.message : 'sin internet') + '). Te muestro lo último que tenía. Se reintenta solo.';
+    } else dn.hidden = true;
+
     var chart = document.getElementById('chart');
     var axis = document.getElementById('axis');
     Array.prototype.slice.call(chart.querySelectorAll('.col, .nowline, .empty')).forEach(function (n) { n.remove(); });
@@ -247,72 +385,100 @@
 
     var heads = document.getElementById('heads');
     heads.innerHTML = '';
-    var items = (state.data && state.data.items) || [];
+    var items = allItems();
     var best = null;
 
     PLACES.forEach(function (pl) {
-      var tr = travelMin(pos, pl);
+      var tr = pl.multi ? null : travelMin(pos, pl);
       var h = el('button', 'head'); h.type = 'button';
-      h.addEventListener('click', function () { openPanel(pl.id, Math.max(0, tr), Math.max(0, tr) + 60); });
+      h.addEventListener('click', function () { openPanel(pl.id, 0, SPAN_MIN); });
       var n = el('div', 'n'); n.textContent = pl.name;
-      var s = el('div', 't'); s.textContent = 'a ' + tr + ' min';
+      var s = el('div', 't'); s.textContent = pl.multi ? 'varios lugares' : 'a ' + tr + ' min';
       h.appendChild(n); h.appendChild(s); heads.appendChild(h);
 
+      var colW = (chart.clientWidth - 42) / PLACES.length;
       var col = el('div', 'col');
+      col.setAttribute('role', 'button'); col.tabIndex = 0;
+      col.setAttribute('aria-label', 'Ver arribos de ' + pl.name);
+      col.addEventListener('click', function () { openPanel(pl.id, 0, SPAN_MIN); });
+      col.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(pl.id, 0, SPAN_MIN); } });
       var arr = items.filter(function (it) { return it.lugar === pl.id && it.salida_gente; })
         .map(function (it) {
           var m = (new Date(it.salida_gente) - now) / 60000;
-          return { it: it, m: m, people: estPeople(it) };
+          var t = pl.multi ? (typeof it.lat === 'number' ? travelMin(pos, it) : 30) : tr;
+          return { it: it, m: m, people: estPeople(it), tr: t, site: it.sitio || pl.id };
         })
         .filter(function (a) { return a.m >= -5 && a.m <= SPAN_MIN; })
         .sort(function (a, b) { return a.m - b.m; });
 
-      arr.forEach(function (a) {
-        if (a.m < tr) return;
-        var gh = 70 + a.people / 2.2;
-        col.appendChild(el('div', 'glow', 'top:' + (TOP + a.m * pxPerMin - gh / 2) + 'px;height:' + gh + 'px'));
+      // Grupos: en "Otros" cada sitio suma su propio calor (un partido en River no se suma a un crucero).
+      var groups = {};
+      arr.forEach(function (a) { (groups[a.site] = groups[a.site] || []).push(a); });
+      Object.keys(groups).forEach(function (k) {
+        var g = groups[k];
+        col.appendChild(heatCanvas(g, g[0].tr, pxPerMin, TOP, chart.clientHeight, colW));
       });
-      col.appendChild(el('div', 'block', 'height:' + (TOP + Math.min(tr, SPAN_MIN) * pxPerMin) + 'px'));
+      if (!pl.multi) col.appendChild(el('div', 'block', 'height:' + (TOP + Math.min(tr, SPAN_MIN) * pxPerMin) + 'px'));
       col.appendChild(el('div', 'rail'));
-      arr.forEach(function (a, i) {
-        var size = Math.round(8 + a.people / 28);
-        var jit = i % 2 ? 7 : -7;
+      var lastLbl = {}, prevLbl = null;
+      arr.forEach(function (a) {
+        var size = Math.max(16, Math.min(30, Math.round(14 + a.people / 40)));
         var it = a.it;
-        var btn = el('button', 'dot' + (a.m < tr ? ' far' : ''),
-          'left:calc(50% + ' + jit + 'px - ' + size / 2 + 'px);top:' + (TOP + Math.max(0, a.m) * pxPerMin - size / 2) +
-          'px;width:' + size + 'px;height:' + size + 'px;background:' + (COLORS[it.tipo] || COLORS.D));
-        var label = pl.name + ' ' + hhmm(new Date(it.salida_gente)) + ': ' + (it.vuelo || '') + ' ' + (it.origen || '') +
-          ' · ~' + a.people + ' personas' + (it.pasajeros ? '' : ' (estimado)') + (it.estado ? ' · ' + it.estado : '');
-        btn.setAttribute('aria-label', label);
-        btn.addEventListener('click', function () { document.getElementById('detail').textContent = label; });
+        var top = TOP + Math.max(0, a.m) * pxPerMin;
+        var btn = el('div', 'dot' + (a.m < a.tr ? ' far' : ''),
+          'left:calc(50% - ' + size / 2 + 'px);top:' + (top - size / 2) +
+          'px;width:' + size + 'px;height:' + size + 'px;background:' + (COLORS[it.tipo] || COLORS.D) +
+          (it.tipo === 'barco' ? ';border-radius:5px' : '') +
+          (it.tipo === 'I' ? ';box-shadow:0 0 0 2px #fff, 0 0 0 3px var(--bg)' : ''));
+        btn.innerHTML = iconFor(it);
+        btn.setAttribute('aria-hidden', 'true');
         col.appendChild(btn);
+        // En "Otros", nombre corto del sitio debajo del punto (una vez por tanda).
+        if (pl.multi && (lastLbl[a.site] === undefined || a.m - lastLbl[a.site] > 50)) {
+          var name = String(a.site).split(' (')[0];
+          var ly = top + size / 2 + 2;
+          if (prevLbl && ly - prevLbl.y < 14) {
+            // Dos sitios a la misma hora: un solo rótulo con los dos nombres.
+            if (prevLbl.el.textContent.indexOf(name) < 0) prevLbl.el.textContent += ' · ' + name;
+            if (ly > prevLbl.y) { prevLbl.el.style.top = ly + 'px'; prevLbl.y = ly; }
+          } else {
+            var lb = el('div', 'olbl', 'top:' + ly + 'px');
+            lb.textContent = name;
+            col.appendChild(lb);
+            prevLbl = { y: ly, el: lb };
+          }
+          lastLbl[a.site] = a.m;
+        }
       });
       chart.appendChild(col);
-      state.travel[pl.id] = tr;
+      if (!pl.multi) state.travel[pl.id] = tr;
 
-      // mejor ventana de 40 min a la que llego a tiempo
-      for (var start = Math.max(0, tr); start <= SPAN_MIN - WINDOW_MIN; start += 5) {
-        var sum = 0;
-        arr.forEach(function (a) { if (a.m >= start && a.m < start + WINDOW_MIN) sum += a.people; });
-        // Puntaje: gente por minuto invertido (manejar hasta ahí + esperar).
-        var score = sum / (start + WINDOW_MIN);
-        if (sum > 0 && (!best || score > best.score)) {
-          best = { pl: pl, start: start, sum: sum, tr: tr, score: score };
+      // mejor ventana de 40 min a la que llego a tiempo (en "Otros", por sitio)
+      Object.keys(groups).forEach(function (k) {
+        var g = groups[k], gtr = g[0].tr;
+        for (var start = Math.max(0, gtr); start <= SPAN_MIN - WINDOW_MIN; start += 5) {
+          var sum = 0;
+          g.forEach(function (a) { if (a.m >= start && a.m < start + WINDOW_MIN) sum += a.people; });
+          // Puntaje: gente por minuto invertido (manejar hasta ahí + esperar).
+          var score = sum / (start + WINDOW_MIN);
+          if (sum > 0 && (!best || score > best.score)) {
+            best = { pl: pl, start: start, sum: sum, tr: gtr, score: score, site: pl.multi ? k : null };
+          }
         }
-      }
+      });
     });
     chart.appendChild(el('div', 'nowline', 'top:' + TOP + 'px'));
 
     if (!items.length) {
       var em = el('div', 'empty');
-      em.textContent = state.error ? 'Todavía no hay datos. Probá de nuevo en unos minutos.' : 'Cargando arribos…';
+      em.textContent = state.error ? 'Sin vuelos para mostrar todavía.' : 'Cargando arribos…';
       chart.appendChild(em);
     }
 
     var big = document.getElementById('recoBig'), small = document.getElementById('recoSmall');
     if (best) {
       var a = new Date(now.getTime() + best.start * 60000), z = new Date(a.getTime() + WINDOW_MIN * 60000);
-      big.textContent = best.pl.name + ', ' + hhmm(a) + ' a ' + hhmm(z);
+      big.textContent = (best.site || best.pl.name) + ', ' + hhmm(a) + ' a ' + hhmm(z);
       small.textContent = 'Salen ~' + Math.round(best.sum / 10) * 10 + ' personas en ' + WINDOW_MIN +
         ' min. Llegás en ~' + best.tr + ' min.';
       state.best = best;
@@ -345,7 +511,10 @@
     'SANTA CRUZ': [-17.78, -63.18, 'es', 3, 0], 'LA PAZ': [-16.50, -68.15, 'es', 3.5, 0], 'PANAMA': [8.98, -79.52, 'es', 7, 1],
     'CIUDAD DE MEXICO': [19.43, -99.13, 'es', 9.5, 1], 'MEXICO': [19.43, -99.13, 'es', 9.5, 1], 'CANCUN': [21.16, -86.85, 'es', 9, 1],
     'PUNTA CANA': [18.58, -68.40, 'es', 7.5, 1], 'LA HABANA': [23.11, -82.37, 'es', 8.5, 1], 'CARACAS': [10.48, -66.90, 'es', 6.5, 0],
-    'SAO PAULO': [-23.55, -46.63, 'pt', 2.8, 1], 'RIO DE JANEIRO': [-22.91, -43.17, 'pt', 3, 1], 'FLORIANOPOLIS': [-27.60, -48.55, 'pt', 2.2, 1],
+    'SAO PAULO': [-23.55, -46.63, 'pt', 2.8, 1], 'SAN PABLO': [-23.55, -46.63, 'pt', 2.8, 1], 'RIO': [-22.91, -43.17, 'pt', 3, 1],
+    'VIEDMA': [-40.81, -62.99, 'es', 1.5, 0], 'SAN MARTIN DE LOS ANDES': [-40.16, -71.35, 'es', 2, 1], 'CHAPELCO': [-40.16, -71.35, 'es', 2, 1],
+    'ADDIS ABABA': [8.98, 38.76, 'en', 13, 1], 'ADDIS ABEBA': [8.98, 38.76, 'en', 13, 1], 'MILAN': [45.46, 9.19, 'it', 13.5, 1], 'PUNTA ARENAS': [-53.16, -70.91, 'es', 3.5, 1],
+    'ROME': [41.90, 12.50, 'it', 13.5, 1], 'LOS ANGELES': [34.05, -118.24, 'en', 12, 1], 'WASHINGTON': [38.91, -77.04, 'en', 11, 1], 'RIO DE JANEIRO': [-22.91, -43.17, 'pt', 3, 1], 'FLORIANOPOLIS': [-27.60, -48.55, 'pt', 2.2, 1],
     'PORTO ALEGRE': [-30.03, -51.23, 'pt', 1.8, 0], 'SALVADOR': [-12.97, -38.50, 'pt', 4.5, 1], 'BELO HORIZONTE': [-19.92, -43.94, 'pt', 3.5, 0],
     'CURITIBA': [-25.43, -49.27, 'pt', 2.3, 0], 'BRASILIA': [-15.79, -47.88, 'pt', 4, 0], 'RECIFE': [-8.05, -34.88, 'pt', 5.5, 1],
     'MACEIO': [-9.67, -35.74, 'pt', 5, 1], 'NATAL': [-5.79, -35.21, 'pt', 5.5, 1], 'MADRID': [40.42, -3.70, 'es', 12.5, 1],
@@ -357,6 +526,26 @@
     'ATLANTA': [33.75, -84.39, 'en', 10, 1], 'HOUSTON': [29.76, -95.37, 'en', 10.5, 1], 'DALLAS': [32.78, -96.80, 'en', 10.5, 1],
     'TORONTO': [43.65, -79.38, 'en', 11.5, 1], 'AUCKLAND': [-36.85, 174.76, 'en', 11.5, 1], 'SYDNEY': [-33.87, 151.21, 'en', 14, 1]
   };
+  // País de cada origen internacional, para la banderita.
+  var COUNTRY = {
+    'MONTEVIDEO': 'UY', 'PUNTA DEL ESTE': 'UY', 'COLONIA': 'UY', 'CARMELO': 'UY', 'SANTIAGO': 'CL', 'SANTIAGO DE CHILE': 'CL',
+    'PUNTA ARENAS': 'CL', 'ASUNCION': 'PY', 'LIMA': 'PE', 'BOGOTA': 'CO', 'SANTA CRUZ': 'BO', 'LA PAZ': 'BO', 'PANAMA': 'PA',
+    'CIUDAD DE MEXICO': 'MX', 'MEXICO': 'MX', 'CANCUN': 'MX', 'PUNTA CANA': 'DO', 'LA HABANA': 'CU', 'CARACAS': 'VE',
+    'SAO PAULO': 'BR', 'SAN PABLO': 'BR', 'RIO': 'BR', 'RIO DE JANEIRO': 'BR', 'FLORIANOPOLIS': 'BR', 'PORTO ALEGRE': 'BR',
+    'SALVADOR': 'BR', 'BELO HORIZONTE': 'BR', 'CURITIBA': 'BR', 'BRASILIA': 'BR', 'RECIFE': 'BR', 'MACEIO': 'BR', 'NATAL': 'BR',
+    'ADDIS ABABA': 'ET', 'ADDIS ABEBA': 'ET', 'MILAN': 'IT', 'ROME': 'IT', 'ROMA': 'IT', 'LOS ANGELES': 'US', 'WASHINGTON': 'US',
+    'MIAMI': 'US', 'NUEVA YORK': 'US', 'NEW YORK': 'US', 'ATLANTA': 'US', 'HOUSTON': 'US', 'DALLAS': 'US',
+    'MADRID': 'ES', 'BARCELONA': 'ES', 'PARIS': 'FR', 'LONDRES': 'GB', 'AMSTERDAM': 'NL', 'FRANCFORT': 'DE', 'FRANKFURT': 'DE',
+    'ZURICH': 'CH', 'LISBOA': 'PT', 'ESTAMBUL': 'TR', 'DOHA': 'QA', 'DUBAI': 'AE', 'TORONTO': 'CA', 'AUCKLAND': 'NZ', 'SYDNEY': 'AU'
+  };
+  var COUNTRY_NAME = { UY: 'Uruguay', CL: 'Chile', PY: 'Paraguay', PE: 'Perú', CO: 'Colombia', BO: 'Bolivia', PA: 'Panamá',
+    MX: 'México', DO: 'Rep. Dominicana', CU: 'Cuba', VE: 'Venezuela', BR: 'Brasil', ET: 'Etiopía', IT: 'Italia', US: 'Estados Unidos',
+    ES: 'España', FR: 'Francia', GB: 'Reino Unido', NL: 'Países Bajos', DE: 'Alemania', CH: 'Suiza', PT: 'Portugal', TR: 'Turquía',
+    QA: 'Qatar', AE: 'Emiratos Árabes', CA: 'Canadá', NZ: 'Nueva Zelanda', AU: 'Australia' };
+  function flagOf(cc) {
+    if (!cc) return '';
+    return String.fromCodePoint(0x1F1E6 + cc.charCodeAt(0) - 65, 0x1F1E6 + cc.charCodeAt(1) - 65);
+  }
   var BA = { lat: -34.60, lon: -58.38 };
   function norm(x) {
     return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
@@ -369,6 +558,7 @@
     return null;
   }
   function pretty(name) {
+    if (/[a-z]/.test(String(name || ''))) return String(name);
     return String(name || '').toLowerCase().replace(/(^|[\s-])\S/g, function (c) { return c.toUpperCase(); });
   }
   function delayMin(it) {
@@ -395,8 +585,8 @@
   }
   function temp(key) { var w = state.wx[key]; return w && typeof w.t === 'number' ? w.t : null; }
 
-  function openPanel(placeId, startMin, endMin) {
-    state.panel = { id: placeId, start: startMin, end: endMin };
+  function openPanel(placeId, startMin, endMin, site) {
+    state.panel = { id: placeId, start: startMin, end: endMin, site: site || null };
     document.getElementById('panel').hidden = false;
     window.scrollTo(0, 0);
     drawPanel();
@@ -417,7 +607,23 @@
     it: ['italiano', 'Benvenuti! Dove andiamo?'], fr: ['francés', 'Bienvenue ! On va où ?'], de: ['alemán', 'Willkommen! Wohin geht es?'] };
 
   // Datos para tener en cuenta con los pasajeros de UN vuelo (reglas fijas, sin IA).
+  function otherTips(r) {
+    if (r.tipo === 'futbol') return [
+      [['Salida de cancha: miles salen juntos, hay calles cortadas y tarifa dinámica alta. ', 0], ['Esperá a 4 o 5 cuadras, no en la puerta.', 1]],
+      [['El horario es estimado (90 min + entretiempo). Si hay alargue o penales, sale ~40 min más tarde.', 0]],
+      [['Evitá ir con camiseta o radio del partido: muchos van con los colores de cada equipo.', 0]]];
+    if (r.tipo === 'evento') return [
+      [['Sale todo el público junto al terminar: ', 0], ['pará en una calle lateral, lejos del embudo de la puerta.', 1]],
+      [['La hora es estimada (~2 h y media desde que empieza). Si hay soporte o bis, puede estirarse.', 0]],
+      [['Gente con ganas de charlar del show; tené cargador de celular a mano, muchos salen sin batería.', 0]]];
+    if (r.tipo === 'crucero') return [
+      [['Turistas extranjeros (inglés, portugués): ', 0], ['"Hi! Where are we going?"', 1]],
+      [['Bajan por tandas durante unas 3 horas. Muchos van a Caminito, San Telmo, Recoleta o directo a Ezeiza/Aeroparque.', 0]],
+      [['Los que terminan el crucero bajan con valijas grandes: bajate a abrir el baúl.', 0]]];
+    return [[['Nada especial.', 0]]];
+  }
   function tipsFor(r, placeId) {
+    if (r.lugar === 'OTR') return otherTips(r);
     var tips = [], here = temp('BA'), there = r.info ? temp(r.info.key) : null;
     var boat = r.tipo === 'barco';
     if (here !== null && there !== null) {
@@ -433,7 +639,7 @@
       tips.push([['~' + Math.round(r.info.o[3]) + ' h de vuelo: llegan muertos y con valijas grandes. ', 0], ['Bajate a abrir el baúl y ofrecé cargar el celular.', 1]]);
     }
     if (r.info && r.info.o[4] && tips.length < 4) {
-      tips.push([['Destino turístico: muchos vienen de vacaciones. Para romper el hielo: ', 0], ['"¿Qué tal ' + pretty(r.origen) + '?"', 1]]);
+      tips.push([['Destino turístico: muchos vienen de vacaciones. Para romper el hielo: ', 0], ['"¿Qué tal ' + pretty(String(r.origen || '').split('-')[0].trim()) + '?"', 1]]);
     }
     var hr = new Date(r.salida_gente).getHours();
     if (hr >= 0 && hr < 6 && tips.length < 4) tips.push([['Llegan de madrugada: ', 0], ['música baja y poca charla.', 1]]);
@@ -447,14 +653,19 @@
     var P = state.panel; if (!P) return;
     var pl = PLACES.filter(function (x) { return x.id === P.id; })[0];
     var now = new Date();
-    var items = (state.data && state.data.items) || [];
+    var items = allItems();
+    var multi = !!pl.multi;
+    var pos = state.pos || DEFAULT_POS;
     var rows = items.filter(function (it) {
       if (it.lugar !== P.id || !it.salida_gente) return false;
+      if (P.site && it.sitio !== P.site) return false;
       var m = (new Date(it.salida_gente) - now) / 60000;
       return m >= P.start - 10 && m <= P.end;
     }).map(function (it) {
       var r = Object.assign({}, it);
-      r.info = origInfo(it.origen); r.delay = delayMin(it); r.people = estPeople(it);
+      r.info = multi ? null : origInfo(it.origen); r.delay = multi ? 0 : delayMin(it); r.people = estPeople(it);
+      r.cc = r.tipo === 'I' && r.info ? COUNTRY[r.info.key] || '' : '';
+      r.tr = multi ? (typeof it.lat === 'number' ? travelMin(pos, it) : null) : state.travel[P.id];
       return r;
     }).sort(function (a, b) { return new Date(a.salida_gente) - new Date(b.salida_gente); });
 
@@ -462,37 +673,40 @@
     rows.forEach(function (r) { if (r.info) pts.push({ key: r.info.key, lat: r.info.o[0], lon: r.info.o[1] }); });
     fetchWeather(pts);
 
-    document.getElementById('pName').textContent = pl.name;
+    document.getElementById('pName').textContent = P.site ? String(P.site).split(' (')[0] : pl.name;
     var here = temp('BA');
-    document.getElementById('pWhere').textContent = 'a ' + (state.travel[P.id] || '?') + ' min' + (here !== null ? ' · acá ' + here + '°' : '');
+    var trTxt = multi ? (P.site && rows[0] && rows[0].tr ? 'a ' + rows[0].tr + ' min' : 'cruceros, partidos y shows') : 'a ' + (state.travel[P.id] || '?') + ' min';
+    document.getElementById('pWhere').textContent = trTxt + (here !== null ? ' · acá ' + here + '°' : '');
     var a = new Date(now.getTime() + P.start * 60000), z = new Date(now.getTime() + P.end * 60000);
     document.getElementById('pRange').textContent = rows.length
-      ? 'Salen entre ' + hhmm(a) + ' y ' + hhmm(z) + ' (' + rows.length + ')'
-      : 'No hay arribos entre ' + hhmm(a) + ' y ' + hhmm(z);
+      ? 'Arribos de ' + hhmm(a) + ' a ' + hhmm(z) + ' (' + rows.length + '). La hora es cuando la gente sale por la puerta.'
+      : 'No hay arribos de ' + hhmm(a) + ' a ' + hhmm(z) + '.';
 
     var total = rows.reduce(function (t, r) { return t + r.people; }, 0);
     var nLate = rows.filter(function (r) { return r.delay >= 15; }).length;
     var nInt = rows.filter(function (r) { return r.tipo === 'I'; }).length;
     document.getElementById('pSum').textContent = rows.length
       ? rows.length + (rows.length === 1 ? ' arribo' : ' arribos') + ' · ~' + Math.round(total / 10) * 10 + ' personas' +
-        (P.id === 'BQB' || P.id === 'CEX' ? '' : ' · ' + nInt + (nInt === 1 ? ' internacional' : ' internacionales') + ', ' + (rows.length - nInt) + ' de cabotaje') +
-        (nLate ? ' · ' + nLate + (nLate === 1 ? ' demorado' : ' demorados') : ' · todos en hora')
+        (P.id === 'BQB' || P.id === 'CEX' || multi ? '' : ' · ' + nInt + (nInt === 1 ? ' internacional' : ' internacionales') + ', ' + (rows.length - nInt) + ' de cabotaje') +
+        (multi ? ' · horarios estimados' : nLate ? ' · ' + nLate + (nLate === 1 ? ' demorado' : ' demorados') : ' · todos en hora')
       : 'Nada para mostrar en esta ventana.';
 
     var list = document.getElementById('pList'); list.innerHTML = '';
     rows.forEach(function (r) {
       var row = el('details', 'row');
       var sum = el('summary');
-      var h = el('div', 'h'); var hb = el('b'); hb.textContent = hhmm(new Date(r.salida_gente)); var hs = el('span'); hs.textContent = 'sale gente';
-      h.appendChild(hb); h.appendChild(hs);
+      var h = el('div', 'h'); var hb = el('b'); hb.textContent = hhmm(new Date(r.salida_gente)); h.appendChild(hb);
       var m = el('div', 'm');
-      var o = el('div', 'o'); o.textContent = pretty(r.origen) || (r.tipo === 'barco' ? 'Barco' : 'Vuelo');
-      if (r.vuelo) { var vs = el('span'); vs.textContent = ' · ' + r.vuelo; o.appendChild(vs); }
-      var s2 = el('div', 's');
-      s2.textContent = (r.tipo === 'I' ? 'Internacional' : r.tipo === 'barco' ? 'Barco' : 'Cabotaje') + ' · ~' + r.people + ' personas';
-      m.appendChild(o); m.appendChild(s2);
+      var o = el('div', 'o');
+      if (r.cc) { var fl = el('span', 'flag'); fl.textContent = flagOf(r.cc); fl.setAttribute('aria-hidden', 'true'); o.appendChild(fl); }
+      o.appendChild(document.createTextNode(multi ? r.titulo || OTHER_TYPES[r.tipo] : pretty(r.origen) || (r.tipo === 'barco' ? 'Barco' : 'Vuelo')));
+      if (multi) { var ss = el('div', 's'); ss.textContent = r.sitio + (r.tr ? ' · a ' + r.tr + ' min' : ''); m.appendChild(o); o = ss; }
+      var tr0 = r.tr || 0;
+      var mm = (new Date(r.salida_gente) - now) / 60000;
+      if (mm < tr0) { var nl = el('div', 's'); nl.textContent = 'no llegás a tiempo'; m.appendChild(o); m.appendChild(nl); }
+      else m.appendChild(o);
       var bd = el('div', 'badge' + (r.delay >= 15 ? ' late' : ''));
-      bd.textContent = r.delay >= 15 ? '+' + r.delay + ' min' : (/aterriz|arrib/i.test(r.estado || '') ? 'aterrizó' : 'en hora');
+      bd.textContent = multi ? OTHER_TYPES[r.tipo] || 'Otro' : r.delay >= 15 ? '+' + r.delay + ' min' : (/aterriz|arrib/i.test(r.estado || '') ? 'aterrizó' : 'en hora');
       var chev = el('span', 'chev');
       chev.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
       sum.appendChild(h); sum.appendChild(m); sum.appendChild(bd); sum.appendChild(chev);
@@ -501,30 +715,46 @@
       var facts = el('div', 'facts');
       var t = r.info ? temp(r.info.key) : null, here = temp('BA');
       var lang = r.info && LANG[r.info.o[2]] ? LANG[r.info.o[2]][0] : 'castellano';
-      [['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
+      var cap = r.capacidad ? ' (lugar para ' + r.capacidad.toLocaleString('es-AR') + ')' : '';
+      (multi ? [
+       ['Qué', OTHER_TYPES[r.tipo] || 'Otro'],
+       ['Dónde', r.sitio || '?'],
+       [r.tipo === 'crucero' ? 'Amarra' : 'Empieza', r.inicio ? hhmm(new Date(r.inicio)) : '?'],
+       ['Sale gente', '~' + hhmm(new Date(r.salida_gente)) + ' (estimado)'],
+       ['Gente', r.tipo === 'crucero' ? '~' + r.people + ' en esta tanda' : 'mucha' + cap],
+       ['Te queda', r.tr ? 'a ~' + r.tr + ' min' : '?'],
+       ['Fuente', r.fuente || '?']
+      ] : [['Vuelo', r.vuelo || (r.tipo === 'barco' ? 'barco' : '?')],
+       ['Tipo', r.tipo === 'I' ? 'internacional' : r.tipo === 'barco' ? 'barco' : 'cabotaje'],
+       ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
+       [r.tipo === 'barco' ? 'Llega' : 'Aterriza', (r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?') + ' · sale ~' + hhmm(new Date(r.salida_gente))],
        ['Clima', (t !== null ? 'allá ' + t + '°' : 'allá ?') + (here !== null ? ' · acá ' + here + '°' : '')],
-       ['Horario', 'prog. ' + (r.hora_programada ? hhmm(new Date(r.hora_programada)) : '?') + ' · est. ' + (r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?')],
+       ['Programado', r.hora_programada ? hhmm(new Date(r.hora_programada)) : '?'],
        ['Idioma', r.info ? lang : '?'],
        ['Viaje', r.info ? '~' + String(r.info.o[3]).replace('.', ',') + ' h' : '?'],
        ['Avión', r.tipo === 'barco' ? 'barco' : r.cuerpo === 'WB' ? 'grande (2 pasillos)' : r.cuerpo === 'NB' ? 'mediano' : '?']
-      ].forEach(function (f) {
+      ].concat(r.cc ? [['País', flagOf(r.cc) + ' ' + (COUNTRY_NAME[r.cc] || r.cc)]] : [])).forEach(function (f) {
         var d = el('div'); var bb = el('b'); bb.textContent = f[1]; d.appendChild(document.createTextNode(f[0])); d.appendChild(bb); facts.appendChild(d);
       });
       row.appendChild(facts);
       var tips = el('div', 'tips');
       tipsFor(r, P.id).forEach(function (tp) { tips.appendChild(tipLine(tp)); });
       row.appendChild(tips);
-      if (state.panel.open && state.panel.open[r.vuelo + r.salida_gente]) row.open = true;
+      var okey = (r.vuelo || r.titulo) + r.salida_gente;
+      if (state.panel.open && state.panel.open[okey]) row.open = true;
       row.addEventListener('toggle', function () {
-        state.panel.open = state.panel.open || {}; state.panel.open[r.vuelo + r.salida_gente] = row.open;
+        state.panel.open = state.panel.open || {}; state.panel.open[okey] = row.open;
       });
       list.appendChild(row);
     });
   }
 
   document.getElementById('back').addEventListener('click', closePanel);
+  document.getElementById('gpsRetry').addEventListener('click', locate);
+  document.getElementById('dataRetry').addEventListener('click', load);
+  window.addEventListener('online', load);
   document.getElementById('reco').addEventListener('click', function () {
-    if (state.best) openPanel(state.best.pl.id, state.best.start, state.best.start + WINDOW_MIN);
+    if (state.best) openPanel(state.best.pl.id, state.best.start, state.best.start + WINDOW_MIN, state.best.site);
   });
 
   window.addEventListener('resize', render);
