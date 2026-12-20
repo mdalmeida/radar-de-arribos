@@ -23,6 +23,10 @@ TZ = ZoneInfo("America/Argentina/Buenos_Aires")
 
 # ---------------------------------------------------------------- ajustes
 AIRPORTS = ["EZE", "AEP"]
+# Aviso anticipado: avisar cada vuelo cuando le faltan esta cantidad de minutos para aterrizar.
+FLIGHT_LEAD_MIN = 60
+# Además avisar cuando aterriza (confirmación). Apagado por defecto.
+ALERT_ON_LANDED = False
 # Avisar solo aterrizajes de hace menos de esto (evita avisos viejos tras un corte).
 FLIGHT_MAX_AGE_MIN = 40
 # Minutos desde que toca tierra hasta que sale la gente (estimado).
@@ -258,7 +262,7 @@ def check_flights(now, st, ntfy):
     fechas = [now.date()]
     if now.hour < 4:  # vuelos de ayer que aterrizan pasada la medianoche
         fechas.insert(0, now.date() - timedelta(days=1))
-    nuevos = []
+    nuevos, proximos = [], []
     for arpt in AIRPORTS:
         try:
             vistos = {}
@@ -275,48 +279,62 @@ def check_flights(now, st, ntfy):
             continue
 
         for v in vistos.values():
-            fid = f"{arpt}:{v.get('id')}"
-            if fid in st["flights"]:
+            estado = (v.get("estes") or "").strip()
+            if estado.lower().startswith(("cancel", "desvi")):
                 continue
-            if not (v.get("estes") or "").lower().startswith("aterriz"):
+            aterrizo = parse_aa(v.get("atda"), now) if estado.lower().startswith("aterriz") else None
+            eta = aterrizo or parse_aa(v.get("etda"), now) or parse_aa(v.get("stda"), now)
+            if eta is None:
                 continue
-            aterrizo = parse_aa(v.get("atda"), now)
-            if aterrizo is None:
-                continue
-            st["flights"][fid] = now.timestamp()
-            edad = (now - aterrizo).total_seconds() / 60
-            if edad > FLIGHT_MAX_AGE_MIN or edad < -5:
-                continue  # viejo: se marca visto sin avisar
             intl = v.get("id_flight_reg") == "I" or v.get("sector") == "INT"
-            base = parse_aa(v.get("blockon"), now) or aterrizo
-            salida = base + timedelta(minutes=EXIT_MIN_INTERNACIONAL if intl else EXIT_MIN_CABOTAJE)
+            base = parse_aa(v.get("blockon"), now) or eta
             try:
                 pax = int(v.get("pasajeros") or 0)
             except ValueError:
                 pax = 0
-            nuevos.append({
+            info = {
                 "arpt": arpt, "nro": (v.get("nro") or "").strip(),
-                "origen": (v.get("destorig") or "").strip(),
-                "aterrizo": aterrizo, "salida": salida, "pax": pax, "intl": intl,
-                "term": (v.get("termsec") or "").strip(), "wb": v.get("acft_body") == "WB",
-            })
+                "origen": (v.get("destorig") or "").strip(), "estado": estado,
+                "eta": eta, "salida": base + timedelta(minutes=EXIT_MIN_INTERNACIONAL if intl else EXIT_MIN_CABOTAJE),
+                "pax": pax, "intl": intl, "term": (v.get("termsec") or "").strip(),
+                "wb": v.get("acft_body") == "WB",
+            }
+            # Aviso anticipado
+            pre = f"pre:{arpt}:{v.get('id')}"
+            if pre not in st["flights"] and aterrizo is None:
+                faltan = (eta - now).total_seconds() / 60
+                if 0 <= faltan <= FLIGHT_LEAD_MIN:
+                    st["flights"][pre] = now.timestamp()
+                    proximos.append(info)
+            # Aviso de aterrizaje (opcional)
+            fid = f"{arpt}:{v.get('id')}"
+            if aterrizo is not None and fid not in st["flights"]:
+                st["flights"][fid] = now.timestamp()
+                edad = (now - aterrizo).total_seconds() / 60
+                if ALERT_ON_LANDED and -5 <= edad <= FLIGHT_MAX_AGE_MIN:
+                    nuevos.append(info)
 
-    if not nuevos:
-        return
-    nuevos.sort(key=lambda x: (-x["pax"], x["aterrizo"]))
-    por = {a: sum(1 for n in nuevos if n["arpt"] == a) for a in AIRPORTS}
-    total_pax = sum(n["pax"] for n in nuevos)
-    partes = " · ".join(f"{a} {c}" for a, c in por.items() if c)
-    titulo = f"Aterrizaron {len(nuevos)} · {partes}"
+    if proximos:
+        proximos.sort(key=lambda x: x["eta"])
+        _send_flights(ntfy, proximos, f"Llegan en la próxima hora: {len(proximos)}", "~", True)
+    if nuevos:
+        nuevos.sort(key=lambda x: (-x["pax"], x["eta"]))
+        _send_flights(ntfy, nuevos, f"Aterrizaron {len(nuevos)}", "", False)
+
+
+def _send_flights(ntfy, lista, titulo, marca_hora, mostrar_estado):
+    por = {a: sum(1 for n in lista if n["arpt"] == a) for a in AIRPORTS}
+    total_pax = sum(n["pax"] for n in lista)
+    titulo += " · " + " · ".join(f"{a} {c}" for a, c in por.items() if c)
     if total_pax:
         titulo += f" · ~{total_pax} pax"
     lineas = []
-    for n in nuevos:
+    for n in lista:
         extra = f" · {n['pax']} pax" if n["pax"] else ""
         term = f" Term {n['term']}" if n["arpt"] == "EZE" and n["term"] else ""
-        lineas.append(f"{n['arpt']}{term} {hm(n['aterrizo'])} {n['nro']} {n['origen']}{extra} · salen ~{hm(n['salida'])}")
-    prioridad = 3  # normal: respeta el modo No molestar
-    ntfy.send(titulo, "\n".join(lineas), prioridad, ["airplane"])
+        est = f" ({n['estado']})" if mostrar_estado and n["estado"].lower().startswith("demor") else ""
+        lineas.append(f"{n['arpt']}{term} {marca_hora}{hm(n['eta'])} {n['nro']} {n['origen']}{extra} · salen ~{hm(n['salida'])}{est}")
+    ntfy.send(titulo, "\n".join(lineas), 3, ["airplane"])
 
 
 # ------------------------------------------------------------------ barcos
