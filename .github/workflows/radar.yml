@@ -1,0 +1,61 @@
+name: Radar de arribos
+
+on:
+  schedule:
+    # Cada 10 minutos (minutos 4, 14, 24...). GitHub puede demorar algunas corridas.
+    - cron: "4-59/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      prueba:
+        description: "Mandar solo un aviso de prueba"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radar
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Recuperar estado
+        uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: radar-state-${{ github.run_id }}
+          restore-keys: radar-state-
+
+      - name: Correr radar
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST_NTFY: ${{ github.event.inputs.prueba == 'true' && '1' || '0' }}
+        run: python3 radar.py
+
+      - name: Guardar estado
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state
+          key: radar-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # GitHub apaga los workflows programados si el repo no tiene actividad en 60 días.
+      # Esto hace un commit mínimo cada ~50 días para que no pase.
+      - name: Mantener vivo el repo
+        run: |
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          if [ $(( (now - last) / 86400 )) -ge 50 ]; then
+            git config user.name "radar-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            date -u +%FT%TZ > .keepalive
+            git add .keepalive
+            git commit -m "keepalive"
+            git push
+          fi
