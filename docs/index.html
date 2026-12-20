@@ -51,6 +51,33 @@
     display:flex; flex-direction:column; gap:4px; }
   .card .big { font-size:17px; font-weight:700; }
   .card .small { font-size:13px; color:#C9CED8; line-height:1.4; }
+  button.head { background:none; border:0; color:inherit; font:inherit; padding:4px 0; cursor:pointer; flex:1; min-width:0; min-height:44px; }
+  button.card { text-align:left; color:inherit; font:inherit; cursor:pointer; width:100%; }
+  .more { font-size:12px; color:#9db4ff; margin-top:2px; }
+  #panel { position:fixed; inset:0; background:var(--bg); overflow-y:auto; z-index:10;
+    padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 20px); }
+  #panel[hidden] { display:none; }
+  .pwrap { max-width:520px; margin:0 auto; display:flex; flex-direction:column; gap:12px; }
+  .ptop { display:flex; align-items:center; gap:10px; }
+  .back { width:44px; height:44px; border-radius:22px; border:1px solid var(--border); background:var(--card); color:var(--fg);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; flex:none; }
+  .tips div { font-size:14px; line-height:1.45; color:#DDE1E8; }
+  .row { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:12px; background:#181B21; }
+  .row .h { width:54px; flex:none; } .row .h b { font-size:15px; display:block; } .row .h span { font-size:11px; color:var(--muted); }
+  .row .m { flex:1; min-width:0; } .row .o { font-size:14px; font-weight:600; } .row .o span { color:var(--muted); font-weight:400; }
+  .row .s { font-size:12px; color:var(--muted); margin-top:2px; }
+  details.row { display:block; padding:0; }
+  details.row > summary { list-style:none; display:flex; gap:10px; align-items:flex-start; padding:10px 12px; cursor:pointer; min-height:44px; }
+  details.row > summary::-webkit-details-marker { display:none; }
+  details.row .chev { color:var(--muted); transition:transform .15s; flex:none; margin-top:2px; }
+  details.row[open] .chev { transform:rotate(90deg); }
+  .facts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 12px; padding:0 12px 4px 76px; font-size:12px; color:var(--muted); }
+  .facts b { display:block; color:var(--fg); font-size:13px; font-weight:600; }
+  .tips { padding:8px 12px 12px 76px; display:flex; flex-direction:column; gap:6px; }
+  @media (prefers-reduced-motion: reduce) { details.row .chev { transition:none; } }
+  .badge { font-size:11px; border-radius:6px; padding:3px 6px; flex:none; color:var(--muted); border:1px solid var(--border); }
+  .badge.late { color:#121418; background:#FBBF24; border-color:#FBBF24; font-weight:600; }
+  .fine { font-size:11px; color:var(--muted); line-height:1.4; }
   #detail { min-height:20px; font-size:13px; color:#C9CED8; }
   .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center;
     color:var(--muted); font-size:14px; padding:20px; }
@@ -66,11 +93,12 @@
     <div class="where"><span id="loc">Buscando ubicación…</span><br><span id="upd">cargando…</span></div>
   </header>
 
-  <div class="card" id="reco">
-    <div class="kicker">Mejor jugada ahora</div>
-    <div class="big" id="recoBig">Calculando…</div>
-    <div class="small" id="recoSmall"></div>
-  </div>
+  <button class="card" id="reco" type="button">
+    <span class="kicker">Mejor jugada ahora</span>
+    <span class="big" id="recoBig">Calculando…</span>
+    <span class="small" id="recoSmall"></span>
+    <span class="more" id="recoMore" hidden>Ver vuelos y datos para los pasajeros ›</span>
+  </button>
 
   <div class="heads" id="heads"></div>
   <div class="chart" id="chart"><div class="axis" id="axis"></div></div>
@@ -82,7 +110,30 @@
     <span>Tamaño = gente que sale</span>
     <span><i class="sw" style="border-radius:2px;width:14px;background:repeating-linear-gradient(135deg,#2A2E36 0 3px,#1A1D23 3px 6px)"></i>No llegás a tiempo</span>
   </div>
-  <div id="detail">Tocá un punto para ver el detalle.</div>
+  <div id="detail">Tocá un punto o el nombre de un lugar para ver el detalle.</div>
+</div>
+
+<div id="panel" hidden>
+  <div class="pwrap">
+    <div class="ptop">
+      <button class="back" id="back" type="button" aria-label="Volver">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      </button>
+      <div>
+        <div class="kicker">Ir a</div>
+        <h1 id="pName"></h1>
+      </div>
+      <div class="where" id="pWhere" style="margin-left:auto"></div>
+    </div>
+    <div class="card">
+      <div class="kicker">La tanda</div>
+      <div class="small" id="pSum"></div>
+    </div>
+    <div class="kicker" id="pRange"></div>
+    <div id="pList" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="fine">Tocá un vuelo para ver los datos y qué tener en cuenta con esos pasajeros.</div>
+    <div class="fine">Uber te asigna el pasajero al azar: estos datos son de la tanda, no de tu pasajero. Clima: Open-Meteo.</div>
+  </div>
 </div>
 
 <script>
@@ -102,7 +153,7 @@
   var DEFAULT_POS = { lat: -34.5875, lon: -58.4200, label: 'Palermo (sin GPS)' };
   var COLORS = { I: 'var(--int)', D: 'var(--dom)', barco: 'var(--boat)' };
 
-  var state = { data: null, pos: null, posLabel: null, error: null };
+  var state = { data: null, pos: null, posLabel: null, error: null, travel: {}, best: null, panel: null, wx: {} };
 
   // ---------- tiempo de viaje aproximado (línea recta, sin tráfico)
   function km(a, b) {
@@ -129,7 +180,7 @@
   function load() {
     fetch(DATA_URL + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (j) { state.data = j; state.error = null; render(); })
+      .then(function (j) { state.data = j; state.error = null; render(); if (state.panel) drawPanel(); })
       .catch(function (e) { state.error = e; render(); });
   }
 
@@ -201,7 +252,8 @@
 
     PLACES.forEach(function (pl) {
       var tr = travelMin(pos, pl);
-      var h = el('div');
+      var h = el('button', 'head'); h.type = 'button';
+      h.addEventListener('click', function () { openPanel(pl.id, Math.max(0, tr), Math.max(0, tr) + 60); });
       var n = el('div', 'n'); n.textContent = pl.name;
       var s = el('div', 't'); s.textContent = 'a ' + tr + ' min';
       h.appendChild(n); h.appendChild(s); heads.appendChild(h);
@@ -236,6 +288,7 @@
         col.appendChild(btn);
       });
       chart.appendChild(col);
+      state.travel[pl.id] = tr;
 
       // mejor ventana de 40 min a la que llego a tiempo
       for (var start = Math.max(0, tr); start <= SPAN_MIN - WINDOW_MIN; start += 5) {
@@ -262,11 +315,217 @@
       big.textContent = best.pl.name + ', ' + hhmm(a) + ' a ' + hhmm(z);
       small.textContent = 'Salen ~' + Math.round(best.sum / 10) * 10 + ' personas en ' + WINDOW_MIN +
         ' min. Llegás en ~' + best.tr + ' min.';
+      state.best = best;
+      document.getElementById('recoMore').hidden = false;
     } else {
       big.textContent = items.length ? 'Nada fuerte en las próximas 3 horas' : '—';
       small.textContent = '';
+      state.best = null;
+      document.getElementById('recoMore').hidden = true;
     }
   }
+
+  // ---------- "Ir a…": vuelos de la tanda y datos para los pasajeros
+  // Orígenes conocidos: coordenadas (para el clima), idioma, horas de vuelo y si es zona turística.
+  var ORIG = {
+    'USHUAIA': [-54.80, -68.30, 'es', 3.5, 1], 'EL CALAFATE': [-50.34, -72.27, 'es', 3, 1], 'BARILOCHE': [-41.13, -71.31, 'es', 2, 1],
+    'SAN CARLOS DE BARILOCHE': [-41.13, -71.31, 'es', 2, 1], 'IGUAZU': [-25.60, -54.57, 'es', 2, 1], 'PUERTO IGUAZU': [-25.60, -54.57, 'es', 2, 1],
+    'SALTA': [-24.78, -65.41, 'es', 2, 1], 'JUJUY': [-24.19, -65.30, 'es', 2.2, 1], 'MENDOZA': [-32.89, -68.83, 'es', 1.8, 1],
+    'CORDOBA': [-31.42, -64.18, 'es', 1.3, 0], 'ROSARIO': [-32.95, -60.64, 'es', 1, 0], 'TUCUMAN': [-26.82, -65.22, 'es', 2, 0],
+    'NEUQUEN': [-38.95, -68.06, 'es', 1.8, 0], 'COMODORO RIVADAVIA': [-45.86, -67.48, 'es', 2.3, 0], 'TRELEW': [-43.25, -65.31, 'es', 2, 1],
+    'PUERTO MADRYN': [-42.77, -65.04, 'es', 2, 1], 'RIO GALLEGOS': [-51.62, -69.22, 'es', 3, 0], 'MAR DEL PLATA': [-38.00, -57.56, 'es', 1, 1],
+    'BAHIA BLANCA': [-38.72, -62.27, 'es', 1.2, 0], 'CORRIENTES': [-27.47, -58.83, 'es', 1.5, 0], 'POSADAS': [-27.37, -55.90, 'es', 1.8, 0],
+    'RESISTENCIA': [-27.45, -58.99, 'es', 1.5, 0], 'SANTIAGO DEL ESTERO': [-27.80, -64.26, 'es', 1.8, 0], 'SAN JUAN': [-31.54, -68.54, 'es', 2, 0],
+    'SAN LUIS': [-33.30, -66.34, 'es', 1.6, 0], 'LA RIOJA': [-29.41, -66.86, 'es', 2, 0], 'CATAMARCA': [-28.47, -65.78, 'es', 2, 0],
+    'ESQUEL': [-42.91, -71.32, 'es', 2.3, 1], 'SANTA ROSA': [-36.62, -64.29, 'es', 1.3, 0], 'SANTA FE': [-31.63, -60.70, 'es', 1, 0],
+    'PARANA': [-31.73, -60.53, 'es', 1, 0], 'FORMOSA': [-26.18, -58.17, 'es', 1.8, 0], 'TERMAS DE RIO HONDO': [-27.50, -64.86, 'es', 1.8, 1],
+    'MONTEVIDEO': [-34.90, -56.16, 'es', 1, 1], 'PUNTA DEL ESTE': [-34.96, -54.95, 'es', 1, 1], 'COLONIA': [-34.47, -57.84, 'es', 1.2, 1],
+    'CARMELO': [-34.00, -58.28, 'es', 2.5, 1], 'SANTIAGO': [-33.45, -70.67, 'es', 2, 1], 'SANTIAGO DE CHILE': [-33.45, -70.67, 'es', 2, 1],
+    'ASUNCION': [-25.26, -57.58, 'es', 1.8, 0], 'LIMA': [-12.05, -77.04, 'es', 4.5, 1], 'BOGOTA': [4.71, -74.07, 'es', 6.5, 1],
+    'SANTA CRUZ': [-17.78, -63.18, 'es', 3, 0], 'LA PAZ': [-16.50, -68.15, 'es', 3.5, 0], 'PANAMA': [8.98, -79.52, 'es', 7, 1],
+    'CIUDAD DE MEXICO': [19.43, -99.13, 'es', 9.5, 1], 'MEXICO': [19.43, -99.13, 'es', 9.5, 1], 'CANCUN': [21.16, -86.85, 'es', 9, 1],
+    'PUNTA CANA': [18.58, -68.40, 'es', 7.5, 1], 'LA HABANA': [23.11, -82.37, 'es', 8.5, 1], 'CARACAS': [10.48, -66.90, 'es', 6.5, 0],
+    'SAO PAULO': [-23.55, -46.63, 'pt', 2.8, 1], 'RIO DE JANEIRO': [-22.91, -43.17, 'pt', 3, 1], 'FLORIANOPOLIS': [-27.60, -48.55, 'pt', 2.2, 1],
+    'PORTO ALEGRE': [-30.03, -51.23, 'pt', 1.8, 0], 'SALVADOR': [-12.97, -38.50, 'pt', 4.5, 1], 'BELO HORIZONTE': [-19.92, -43.94, 'pt', 3.5, 0],
+    'CURITIBA': [-25.43, -49.27, 'pt', 2.3, 0], 'BRASILIA': [-15.79, -47.88, 'pt', 4, 0], 'RECIFE': [-8.05, -34.88, 'pt', 5.5, 1],
+    'MACEIO': [-9.67, -35.74, 'pt', 5, 1], 'NATAL': [-5.79, -35.21, 'pt', 5.5, 1], 'MADRID': [40.42, -3.70, 'es', 12.5, 1],
+    'BARCELONA': [41.39, 2.17, 'es', 13, 1], 'ROMA': [41.90, 12.50, 'it', 13.5, 1], 'PARIS': [48.86, 2.35, 'fr', 13.5, 1],
+    'LONDRES': [51.51, -0.13, 'en', 14, 1], 'AMSTERDAM': [52.37, 4.90, 'en', 13.5, 1], 'FRANCFORT': [50.11, 8.68, 'de', 14, 1],
+    'FRANKFURT': [50.11, 8.68, 'de', 14, 1], 'ZURICH': [47.38, 8.54, 'de', 13.5, 1], 'LISBOA': [38.72, -9.14, 'pt', 12.5, 1],
+    'ESTAMBUL': [41.01, 28.98, 'en', 17, 1], 'DOHA': [25.29, 51.53, 'en', 18, 1], 'DUBAI': [25.20, 55.27, 'en', 17, 1],
+    'MIAMI': [25.76, -80.19, 'en', 9, 1], 'NUEVA YORK': [40.71, -74.01, 'en', 11, 1], 'NEW YORK': [40.71, -74.01, 'en', 11, 1],
+    'ATLANTA': [33.75, -84.39, 'en', 10, 1], 'HOUSTON': [29.76, -95.37, 'en', 10.5, 1], 'DALLAS': [32.78, -96.80, 'en', 10.5, 1],
+    'TORONTO': [43.65, -79.38, 'en', 11.5, 1], 'AUCKLAND': [-36.85, 174.76, 'en', 11.5, 1], 'SYDNEY': [-33.87, 151.21, 'en', 14, 1]
+  };
+  var BA = { lat: -34.60, lon: -58.38 };
+  function norm(x) {
+    return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+      .replace(/\(.*?\)/g, '').replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function origInfo(name) {
+    var k = norm(name);
+    if (ORIG[k]) return { key: k, o: ORIG[k] };
+    for (var key in ORIG) { if (k.indexOf(key) === 0 || key.indexOf(k) === 0 && k.length > 3) return { key: key, o: ORIG[key] }; }
+    return null;
+  }
+  function pretty(name) {
+    return String(name || '').toLowerCase().replace(/(^|[\s-])\S/g, function (c) { return c.toUpperCase(); });
+  }
+  function delayMin(it) {
+    if (!it.hora_programada || !it.hora_estimada) return 0;
+    return Math.round((new Date(it.hora_estimada) - new Date(it.hora_programada)) / 60000);
+  }
+  function fetchWeather(points) {
+    var need = points.filter(function (p) { var w = state.wx[p.key]; return !w || Date.now() - w.at > 30 * 60000; });
+    if (!need.length) return;
+    var lat = need.map(function (p) { return p.lat; }).join(','), lon = need.map(function (p) { return p.lon; }).join(',');
+    need.forEach(function (p) { state.wx[p.key] = state.wx[p.key] || { at: Date.now(), t: null }; state.wx[p.key].at = Date.now(); });
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon + '&current=temperature_2m')
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var arr = Array.isArray(j) ? j : [j];
+        arr.forEach(function (res, i) {
+          if (res && res.current && typeof res.current.temperature_2m === 'number') {
+            state.wx[need[i].key] = { at: Date.now(), t: Math.round(res.current.temperature_2m) };
+          }
+        });
+        if (state.panel) drawPanel();
+      })
+      .catch(function () {});
+  }
+  function temp(key) { var w = state.wx[key]; return w && typeof w.t === 'number' ? w.t : null; }
+
+  function openPanel(placeId, startMin, endMin) {
+    state.panel = { id: placeId, start: startMin, end: endMin };
+    document.getElementById('panel').hidden = false;
+    window.scrollTo(0, 0);
+    drawPanel();
+  }
+  function closePanel() { state.panel = null; document.getElementById('panel').hidden = true; }
+
+  function tipLine(parts) {
+    var d = el('div');
+    d.appendChild(document.createTextNode('• '));
+    parts.forEach(function (p) {
+      var n = p[1] ? el('b') : document.createElement('span');
+      n.textContent = p[0]; d.appendChild(n);
+    });
+    return d;
+  }
+
+  var LANG = { pt: ['portugués', 'Bem-vindo! Para onde vamos?'], en: ['inglés', 'Hi! Where are we going?'],
+    it: ['italiano', 'Benvenuti! Dove andiamo?'], fr: ['francés', 'Bienvenue ! On va où ?'], de: ['alemán', 'Willkommen! Wohin geht es?'] };
+
+  // Datos para tener en cuenta con los pasajeros de UN vuelo (reglas fijas, sin IA).
+  function tipsFor(r, placeId) {
+    var tips = [], here = temp('BA'), there = r.info ? temp(r.info.key) : null;
+    var boat = r.tipo === 'barco';
+    if (here !== null && there !== null) {
+      if (here - there >= 10) tips.push([['Allá hace ' + there + '° y acá ' + here + '°: van a subir abrigados. ', 0], ['Poné el aire antes.', 1]]);
+      else if (there - here >= 10) tips.push([['Allá hace ' + there + '° y acá ' + here + '°: ', 0], ['van a tener frío, apagá el aire.', 1]]);
+    }
+    if (r.delay >= 30) tips.push([['Viene ' + r.delay + ' min demorado: ', 0], ['gente cansada y apurada.', 1], [' Saludo corto, sin charla larga.', 0]]);
+    if (r.info && LANG[r.info.o[2]]) {
+      var L = LANG[r.info.o[2]];
+      tips.push([['Puede que no hablen castellano (' + L[0] + '): ', 0], ['"' + L[1] + '"', 1]]);
+    }
+    if (r.info && r.info.o[3] >= 8) {
+      tips.push([['~' + Math.round(r.info.o[3]) + ' h de vuelo: llegan muertos y con valijas grandes. ', 0], ['Bajate a abrir el baúl y ofrecé cargar el celular.', 1]]);
+    }
+    if (r.info && r.info.o[4] && tips.length < 4) {
+      tips.push([['Destino turístico: muchos vienen de vacaciones. Para romper el hielo: ', 0], ['"¿Qué tal ' + pretty(r.origen) + '?"', 1]]);
+    }
+    var hr = new Date(r.salida_gente).getHours();
+    if (hr >= 0 && hr < 6 && tips.length < 4) tips.push([['Llegan de madrugada: ', 0], ['música baja y poca charla.', 1]]);
+    if (r.tipo === 'I' && !boat && tips.length < 4) tips.push([['Internacional: tardan ~45 min en salir por migraciones y aduana. Si llegás justo, no te vayas.', 0]]);
+    if (boat && tips.length < 4) tips.push([['Vienen de Uruguay: muchos con valijas y compras. Bajate a abrir el baúl.', 0]]);
+    if (!tips.length) tips.push([['Nada especial: en hora y sin cambio grande de clima.', 0]]);
+    return tips.slice(0, 4);
+  }
+
+  function drawPanel() {
+    var P = state.panel; if (!P) return;
+    var pl = PLACES.filter(function (x) { return x.id === P.id; })[0];
+    var now = new Date();
+    var items = (state.data && state.data.items) || [];
+    var rows = items.filter(function (it) {
+      if (it.lugar !== P.id || !it.salida_gente) return false;
+      var m = (new Date(it.salida_gente) - now) / 60000;
+      return m >= P.start - 10 && m <= P.end;
+    }).map(function (it) {
+      var r = Object.assign({}, it);
+      r.info = origInfo(it.origen); r.delay = delayMin(it); r.people = estPeople(it);
+      return r;
+    }).sort(function (a, b) { return new Date(a.salida_gente) - new Date(b.salida_gente); });
+
+    var pts = [{ key: 'BA', lat: BA.lat, lon: BA.lon }];
+    rows.forEach(function (r) { if (r.info) pts.push({ key: r.info.key, lat: r.info.o[0], lon: r.info.o[1] }); });
+    fetchWeather(pts);
+
+    document.getElementById('pName').textContent = pl.name;
+    var here = temp('BA');
+    document.getElementById('pWhere').textContent = 'a ' + (state.travel[P.id] || '?') + ' min' + (here !== null ? ' · acá ' + here + '°' : '');
+    var a = new Date(now.getTime() + P.start * 60000), z = new Date(now.getTime() + P.end * 60000);
+    document.getElementById('pRange').textContent = rows.length
+      ? 'Salen entre ' + hhmm(a) + ' y ' + hhmm(z) + ' (' + rows.length + ')'
+      : 'No hay arribos entre ' + hhmm(a) + ' y ' + hhmm(z);
+
+    var total = rows.reduce(function (t, r) { return t + r.people; }, 0);
+    var nLate = rows.filter(function (r) { return r.delay >= 15; }).length;
+    var nInt = rows.filter(function (r) { return r.tipo === 'I'; }).length;
+    document.getElementById('pSum').textContent = rows.length
+      ? rows.length + (rows.length === 1 ? ' arribo' : ' arribos') + ' · ~' + Math.round(total / 10) * 10 + ' personas' +
+        (P.id === 'BQB' || P.id === 'CEX' ? '' : ' · ' + nInt + (nInt === 1 ? ' internacional' : ' internacionales') + ', ' + (rows.length - nInt) + ' de cabotaje') +
+        (nLate ? ' · ' + nLate + (nLate === 1 ? ' demorado' : ' demorados') : ' · todos en hora')
+      : 'Nada para mostrar en esta ventana.';
+
+    var list = document.getElementById('pList'); list.innerHTML = '';
+    rows.forEach(function (r) {
+      var row = el('details', 'row');
+      var sum = el('summary');
+      var h = el('div', 'h'); var hb = el('b'); hb.textContent = hhmm(new Date(r.salida_gente)); var hs = el('span'); hs.textContent = 'sale gente';
+      h.appendChild(hb); h.appendChild(hs);
+      var m = el('div', 'm');
+      var o = el('div', 'o'); o.textContent = pretty(r.origen) || (r.tipo === 'barco' ? 'Barco' : 'Vuelo');
+      if (r.vuelo) { var vs = el('span'); vs.textContent = ' · ' + r.vuelo; o.appendChild(vs); }
+      var s2 = el('div', 's');
+      s2.textContent = (r.tipo === 'I' ? 'Internacional' : r.tipo === 'barco' ? 'Barco' : 'Cabotaje') + ' · ~' + r.people + ' personas';
+      m.appendChild(o); m.appendChild(s2);
+      var bd = el('div', 'badge' + (r.delay >= 15 ? ' late' : ''));
+      bd.textContent = r.delay >= 15 ? '+' + r.delay + ' min' : (/aterriz|arrib/i.test(r.estado || '') ? 'aterrizó' : 'en hora');
+      var chev = el('span', 'chev');
+      chev.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
+      sum.appendChild(h); sum.appendChild(m); sum.appendChild(bd); sum.appendChild(chev);
+      row.appendChild(sum);
+
+      var facts = el('div', 'facts');
+      var t = r.info ? temp(r.info.key) : null, here = temp('BA');
+      var lang = r.info && LANG[r.info.o[2]] ? LANG[r.info.o[2]][0] : 'castellano';
+      [['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
+       ['Clima', (t !== null ? 'allá ' + t + '°' : 'allá ?') + (here !== null ? ' · acá ' + here + '°' : '')],
+       ['Horario', 'prog. ' + (r.hora_programada ? hhmm(new Date(r.hora_programada)) : '?') + ' · est. ' + (r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?')],
+       ['Idioma', r.info ? lang : '?'],
+       ['Viaje', r.info ? '~' + String(r.info.o[3]).replace('.', ',') + ' h' : '?'],
+       ['Avión', r.tipo === 'barco' ? 'barco' : r.cuerpo === 'WB' ? 'grande (2 pasillos)' : r.cuerpo === 'NB' ? 'mediano' : '?']
+      ].forEach(function (f) {
+        var d = el('div'); var bb = el('b'); bb.textContent = f[1]; d.appendChild(document.createTextNode(f[0])); d.appendChild(bb); facts.appendChild(d);
+      });
+      row.appendChild(facts);
+      var tips = el('div', 'tips');
+      tipsFor(r, P.id).forEach(function (tp) { tips.appendChild(tipLine(tp)); });
+      row.appendChild(tips);
+      if (state.panel.open && state.panel.open[r.vuelo + r.salida_gente]) row.open = true;
+      row.addEventListener('toggle', function () {
+        state.panel.open = state.panel.open || {}; state.panel.open[r.vuelo + r.salida_gente] = row.open;
+      });
+      list.appendChild(row);
+    });
+  }
+
+  document.getElementById('back').addEventListener('click', closePanel);
+  document.getElementById('reco').addEventListener('click', function () {
+    if (state.best) openPanel(state.best.pl.id, state.best.start, state.best.start + WINDOW_MIN);
+  });
 
   window.addEventListener('resize', render);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) load(); });
