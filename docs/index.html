@@ -475,7 +475,7 @@
       tips.push([['~' + Math.round(r.info.o[3]) + ' h de vuelo: llegan muertos y con valijas grandes. ', 0], ['Bajate a abrir el baúl y ofrecé cargar el celular.', 1]]);
     }
     if (r.info && r.info.o[4] && tips.length < 4) {
-      tips.push([['Destino turístico: muchos vienen de vacaciones. Para romper el hielo: ', 0], ['"¿Qué tal ' + pretty(r.origen) + '?"', 1]]);
+      tips.push([['Destino turístico: muchos vienen de vacaciones. Para romper el hielo: ', 0], ['"¿Qué tal ' + pretty(String(r.origen || '').split('-')[0].trim()) + '?"', 1]]);
     }
     var hr = new Date(r.salida_gente).getHours();
     if (hr >= 0 && hr < 6 && tips.length < 4) tips.push([['Llegan de madrugada: ', 0], ['música baja y poca charla.', 1]]);
