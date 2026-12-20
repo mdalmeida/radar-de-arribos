@@ -231,7 +231,7 @@ class Notifier:
 
 def source_ok(st, ntfy, src, nombre):
     if st["error_alerted"].get(src):
-        ntfy.send(f"✅ Volvieron los datos de {nombre}", "La fuente responde de nuevo.", 2, ["white_check_mark"])
+        ntfy.send(f"Volvieron los datos de {nombre}", "La fuente responde de nuevo.", 2, ["white_check_mark"])
     st["errors"][src] = 0
     st["error_alerted"][src] = False
 
@@ -241,7 +241,7 @@ def source_fail(st, ntfy, src, nombre, err):
     st["errors"][src] = n
     log(f"ERROR {src} ({n} seguidas): {err}")
     if n >= ERROR_THRESHOLD and not st["error_alerted"].get(src):
-        ntfy.send(f"⚠️ Sin datos de {nombre}",
+        ntfy.send(f"Sin datos de {nombre}",
                   f"Fallaron {n} consultas seguidas. Mientras tanto no vas a recibir avisos de {nombre}.\n{str(err)[:200]}",
                   3, ["warning"])
         st["error_alerted"][src] = True
@@ -300,7 +300,7 @@ def check_flights(now, st, ntfy):
     por = {a: sum(1 for n in nuevos if n["arpt"] == a) for a in AIRPORTS}
     total_pax = sum(n["pax"] for n in nuevos)
     partes = " · ".join(f"{a} {c}" for a, c in por.items() if c)
-    titulo = f"✈️ Aterrizaron {len(nuevos)} · {partes}"
+    titulo = f"Aterrizaron {len(nuevos)} · {partes}"
     if total_pax:
         titulo += f" · ~{total_pax} pax"
     lineas = []
@@ -324,7 +324,7 @@ def boat_alert(now, st, ntfy, key, empresa, origen, llega, terminal):
         return  # ya llegó hace rato
     gente = llega + timedelta(minutes=BOAT_EXIT_MIN)
     cuando = f"en {int(faltan)} min" if faltan > 0 else "ya amarrando"
-    ntfy.send(f"⛴️ {empresa} llega {hm(llega)} ({cuando})",
+    ntfy.send(f"{empresa} llega {hm(llega)} ({cuando})",
               f"Desde {origen} · {terminal}\nGente afuera ~{hm(gente)}", 3, ["ship"])
 
 
@@ -361,7 +361,7 @@ def check_colonia_express(now, st, ntfy):
     lista = ce_arrivals(hoy)
     if lista is None:
         if not st["flags"].get("ce_vencido"):
-            ntfy.send("⚠️ Horarios de Colonia Express vencidos",
+            ntfy.send("Horarios de Colonia Express vencidos",
                       "Hay que cargar los horarios nuevos en radar.py. Pedíselo a Claude.", 3, ["warning"])
             st["flags"]["ce_vencido"] = True
         return
@@ -378,7 +378,7 @@ def main():
     if os.environ.get("NOW"):  # para pruebas: NOW=2026-12-20T18:10
         now = datetime.fromisoformat(os.environ["NOW"]).replace(tzinfo=TZ)
     if os.environ.get("TEST_NTFY") == "1":
-        ntfy.send("🛰️ Radar de arribos: prueba",
+        ntfy.send("Radar de arribos: prueba",
                   f"Si ves esto con el celular bloqueado, anda. {hm(now)}", 3, ["satellite"])
         return
     path = os.environ.get("STATE_FILE", "state/state.json")
