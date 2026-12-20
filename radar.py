@@ -308,7 +308,7 @@ def check_flights(now, st, ntfy):
         extra = f" · {n['pax']} pax" if n["pax"] else ""
         term = f" Term {n['term']}" if n["arpt"] == "EZE" and n["term"] else ""
         lineas.append(f"{n['arpt']}{term} {hm(n['aterrizo'])} {n['nro']} {n['origen']}{extra} · salen ~{hm(n['salida'])}")
-    prioridad = 4 if any(n["wb"] or n["pax"] >= 200 for n in nuevos) else 3
+    prioridad = 3  # normal: respeta el modo No molestar
     ntfy.send(titulo, "\n".join(lineas), prioridad, ["airplane"])
 
 
@@ -379,7 +379,7 @@ def main():
         now = datetime.fromisoformat(os.environ["NOW"]).replace(tzinfo=TZ)
     if os.environ.get("TEST_NTFY") == "1":
         ntfy.send("🛰️ Radar de arribos: prueba",
-                  f"Si ves esto con el celular bloqueado, anda. {hm(now)}", 4, ["satellite"])
+                  f"Si ves esto con el celular bloqueado, anda. {hm(now)}", 3, ["satellite"])
         return
     path = os.environ.get("STATE_FILE", "state/state.json")
     st = load_state(path)
