@@ -39,6 +39,7 @@
   .rail { position:absolute; left:50%; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--line); }
   .block { position:absolute; left:0; right:0; top:0;
     background:repeating-linear-gradient(135deg, rgba(42,46,54,.85) 0 4px, rgba(26,29,35,.85) 4px 8px); }
+  .heat { position:absolute; left:-14px; width:calc(100% + 28px); top:0; height:100%; pointer-events:none; }
   .glow { position:absolute; left:-14px; right:-14px; pointer-events:none; mix-blend-mode:screen;
     background:radial-gradient(closest-side, rgba(255,90,40,.38), rgba(255,140,40,.16) 55%, rgba(255,140,40,0) 100%); }
   .dot { position:absolute; border-radius:50%; box-shadow:0 0 0 2px var(--bg); pointer-events:none; }
@@ -119,6 +120,7 @@
     <span><i class="sw" style="background:var(--dom)"></i>Cabotaje</span>
     <span><i class="sw" style="background:var(--boat)"></i>Barco</span>
     <span>Tamaño = gente que sale</span>
+    <span><i class="sw" style="border-radius:3px;width:34px;background:linear-gradient(90deg,#82201a,#c8461e,#f08c28,#ffe178)"></i>Más claro = más gente junta</span>
     <span><i class="sw" style="border-radius:2px;width:14px;background:repeating-linear-gradient(135deg,#2A2E36 0 3px,#1A1D23 3px 6px)"></i>No llegás a tiempo</span>
   </div>
   <div id="detail">Tocá una columna para ver sus arribos de las próximas 3 horas.</div>
@@ -218,6 +220,45 @@
     render();
   }
 
+  // ---------- calor: densidad de gente en el tiempo, escala fija (comparable entre lugares y horas)
+  var HEAT_SIGMA = 9;     // minutos: cuánto se "derrama" cada arribo
+  var HEAT_K = 380;       // personas: a cuánto se satura la escala
+  // rampa secuencial oscuro -> rojo -> naranja -> amarillo (r, g, b, alfa)
+  var RAMP = [[0, [90, 20, 20, 0]], [0.25, [130, 30, 25, 0.45]], [0.5, [200, 70, 30, 0.62]], [0.75, [240, 140, 40, 0.75]], [1, [255, 225, 120, 0.88]]];
+  function ramp(v) {
+    for (var i = 1; i < RAMP.length; i++) {
+      if (v <= RAMP[i][0]) {
+        var a = RAMP[i - 1], b = RAMP[i], t = (v - a[0]) / (b[0] - a[0]);
+        return a[1].map(function (x, k) { return x + (b[1][k] - x) * t; });
+      }
+    }
+    return RAMP[RAMP.length - 1][1];
+  }
+  function heatCanvas(arr, tr, pxPerMin, top, height) {
+    var cv = el('canvas', 'heat');
+    var w = 120, dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = w * dpr; cv.height = Math.max(1, Math.round(height * dpr));
+    var ctx = cv.getContext('2d');
+    var reach = arr.filter(function (a) { return a.m >= tr; });
+    if (!reach.length) return cv;
+    var two = 2 * HEAT_SIGMA * HEAT_SIGMA;
+    for (var y = 0; y < cv.height; y += 2) {
+      var m = (y / dpr - top) / pxPerMin;
+      if (m < tr - HEAT_SIGMA) continue;
+      var d = 0;
+      for (var i = 0; i < reach.length; i++) { var dt = m - reach[i].m; d += reach[i].people * Math.exp(-dt * dt / two); }
+      var v = 1 - Math.exp(-d / HEAT_K);
+      if (v < 0.03) continue;
+      var c = ramp(v);
+      var g = ctx.createLinearGradient(0, 0, cv.width, 0);
+      var mid = 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',';
+      g.addColorStop(0, mid + '0)'); g.addColorStop(0.25, mid + (c[3] * 0.6).toFixed(3) + ')');
+      g.addColorStop(0.5, mid + c[3].toFixed(3) + ')'); g.addColorStop(0.75, mid + (c[3] * 0.6).toFixed(3) + ')'); g.addColorStop(1, mid + '0)');
+      ctx.fillStyle = g; ctx.fillRect(0, y, cv.width, 2);
+    }
+    return cv;
+  }
+
   // ---------- dibujo
   function hhmm(d) {
     return d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' });
@@ -309,11 +350,7 @@
         .filter(function (a) { return a.m >= -5 && a.m <= SPAN_MIN; })
         .sort(function (a, b) { return a.m - b.m; });
 
-      arr.forEach(function (a) {
-        if (a.m < tr) return;
-        var gh = 70 + a.people / 2.2;
-        col.appendChild(el('div', 'glow', 'top:' + (TOP + a.m * pxPerMin - gh / 2) + 'px;height:' + gh + 'px'));
-      });
+      col.appendChild(heatCanvas(arr, tr, pxPerMin, TOP, chart.clientHeight));
       col.appendChild(el('div', 'block', 'height:' + (TOP + Math.min(tr, SPAN_MIN) * pxPerMin) + 'px'));
       col.appendChild(el('div', 'rail'));
       arr.forEach(function (a, i) {
