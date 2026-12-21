@@ -293,6 +293,7 @@
       if (p.no_va) add('✅', 'Se levantaría el paro de ' + p.nombre + ': ' + p.titulo + '.', p.link, true);
       else add('🚨', 'Posible paro de ' + p.nombre + ': ' + p.titulo + '. Si se confirma, conviene salir más temprano.', p.link);
     });
+    if (A) (A.cortes || []).forEach(function (c) { add('🚧', c.titulo + '.', c.link); });
     if (fresh && A.subte) A.subte.forEach(function (s) {
       if (!s.largo_plazo) add('🚇', (s.lineas.length && !/^l[ií]nea/i.test(s.texto) ? 'Línea ' + s.lineas.join(', ') + ': ' : '') + s.texto);
     });
@@ -686,6 +687,7 @@
       ['Clima', 'Open-Meteo', wx ? ['ok', 'andando'] : ['idle', 'se consulta al abrir un lugar']],
       ['Lluvia por empezar', 'Open-Meteo (pronóstico cada 15 min)', alerta('lluvia')],
       ['Paros anunciados', 'Titulares de Google News (no hay fuente oficial)', alerta('paros')],
+      ['Cortes de calles anunciados', 'Titulares de Google News (marchas, obras, eventos)', alerta('cortes')],
       ['Cortes de subte', 'API de Transporte de la Ciudad', alerta('subte')]
     ];
   }
