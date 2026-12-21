@@ -135,7 +135,8 @@
     <span><i class="sw" style="background:#7DD3FC"></i>Cabotaje</span>
     <span><i class="sw" style="background:var(--boat);border-radius:2px"></i>Barco</span>
     <span><i class="sw" style="background:var(--otr)"></i>Crucero, partido o recital</span>
-    <span>Tamaño = gente que trae</span>
+    </div>
+  <div class="legend" id="sizeLegend">
   </div>
   <div class="legend">
     <span>Gente que sale junta (en ~15 min):</span>
@@ -203,6 +204,8 @@
   };
   // Color del ícono: rojo internacional, celeste cabotaje, blanco barco, naranja otros.
   var ICON_INK = { I: '#F43F5E', D: '#7DD3FC', barco: '#F8FAFC', crucero: '#F59E0B', futbol: '#F59E0B', evento: '#F59E0B' };
+  // Tamaño del ícono: bien distinto entre avión chico (~120) y grande (~220); barcos al tope.
+  function iconSize(p) { return Math.max(14, Math.min(34, Math.round(6 + p / 12))); }
   function iconFor(it) {
     var k = it.tipo === 'barco' ? 'boat' : it.tipo === 'crucero' ? 'cruise' : it.tipo === 'futbol' ? 'ball' : it.tipo === 'evento' ? 'note' : 'plane';
     var ink = ICON_INK[it.tipo] || ICON_INK.D;
@@ -464,7 +467,7 @@
       var lastLbl = {}, prevLbl = null;
       arr.forEach(function (a) {
         // Tamaño del ícono según la gente que trae (avión chico, avión grande, barco grande).
-        var size = Math.max(14, Math.min(34, Math.round(6 + Math.sqrt(a.people) * 1.0)));
+        var size = iconSize(a.people);
         var it = a.it;
         var top = TOP + a.m * pxPerMin;
         var btn = el('div', 'dot' + (a.m < a.tr ? ' far' : ''),
@@ -846,6 +849,17 @@
       list.appendChild(row);
     });
   }
+
+  // Referencia de tamaños: mismo cálculo que los íconos del gráfico.
+  (function () {
+    var box = document.getElementById('sizeLegend');
+    var t = el('span'); t.textContent = 'Tamaño según la gente:'; box.appendChild(t);
+    [[{ tipo: 'D' }, 120, 'avión chico ~120'], [{ tipo: 'D' }, 220, 'avión grande ~220'], [{ tipo: 'barco' }, 700, 'Buquebus ~700']].forEach(function (x) {
+      var sz = iconSize(x[1]);
+      var sp = el('span'); var ic = el('i', '', 'display:inline-block;width:' + sz + 'px;height:' + sz + 'px');
+      ic.innerHTML = iconFor(x[0]); sp.appendChild(ic); sp.appendChild(document.createTextNode(x[2])); box.appendChild(sp);
+    });
+  })();
 
   document.getElementById('back').addEventListener('click', closePanel);
   document.getElementById('gpsRetry').addEventListener('click', locate);
