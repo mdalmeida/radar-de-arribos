@@ -169,14 +169,13 @@
         <div class="kicker">Ir a</div>
         <h1 id="pName"></h1>
       </div>
-      <div class="where" id="pWhere" style="margin-left:auto"></div>
     </div>
-    <div class="card">
-      <div class="kicker">La tanda</div>
+    <div class="card" style="gap:6px">
       <div class="big" id="pBest" style="font-size:15px"></div>
       <div class="small" id="pSum"></div>
+      <div class="small" id="pWhere" style="color:var(--muted)"></div>
+      <div class="small" id="pRange" style="color:var(--muted)"></div>
     </div>
-    <div class="small" id="pRange" style="color:var(--muted)"></div>
     <div id="pList" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="fine">Uber te asigna el pasajero al azar: estos datos son de la tanda, no de tu pasajero.</div>
     <details class="src"><summary><span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>Fuentes de información <span class="srcsum" style="margin-left:auto"></span></summary><div class="srcs"></div></details>
@@ -792,7 +791,7 @@
     document.getElementById('pName').textContent = P.site ? String(P.site).split(' (')[0] : pl.name;
     var here = temp('BA');
     var trTxt = multi ? (P.site && rows[0] && rows[0].tr ? 'a ' + rows[0].tr + ' min' : 'cruceros, partidos y shows') : 'a ' + (state.travel[P.id] || '?') + ' min';
-    document.getElementById('pWhere').textContent = trTxt + (here !== null ? ' · acá ' + here + '°' : '');
+    document.getElementById('pWhere').textContent = here !== null ? 'Acá hace ' + here + '°.' : '';
     var a = new Date(now.getTime() + P.start * 60000), z = new Date(now.getTime() + P.end * 60000);
     document.getElementById('pRange').textContent = rows.length
       ? 'Arribos de ' + hhmm(a) + ' a ' + hhmm(z) + ' (' + rows.length + '). La hora es cuando la gente sale por la puerta.'
@@ -808,8 +807,7 @@
       var b0 = new Date(now.getTime() + bb.start * 60000), b1 = new Date(b0.getTime() + WINDOW_MIN * 60000);
       pb.textContent = 'Llegan a la puerta ~' + Math.round(bb.sum / 10) * 10 + ' personas entre las ' + hhmm(b0) + ' y las ' + hhmm(b1) +
         '. Llegás en ~' + bb.tr + ' min.';
-      pb.hidden = false;
-    } else pb.hidden = true;
+    } else pb.textContent = multi ? 'Cruceros, partidos y shows' : 'Te queda ' + trTxt + '.';
 
     var total = rows.reduce(function (t, r) { return t + r.people; }, 0);
     var nLate = rows.filter(function (r) { return r.delay >= 15; }).length;
