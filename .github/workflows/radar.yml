@@ -3,7 +3,7 @@ name: Radar de arribos
 on:
   schedule:
     # Cada 10 minutos (minutos 4, 14, 24...). GitHub puede demorar algunas corridas.
-    - cron: "4-59/10 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
     inputs:
       prueba:
