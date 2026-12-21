@@ -157,7 +157,7 @@
     </div>
     <div class="small" id="pRange" style="color:var(--muted)"></div>
     <div id="pList" style="display:flex;flex-direction:column;gap:8px"></div>
-    <div class="fine">Tocá un vuelo para ver los datos y qué tener en cuenta con esos pasajeros.</div>
+    <div class="fine">Tocá un arribo para ver los datos y qué tener en cuenta con esos pasajeros.</div>
     <div class="fine">Uber te asigna el pasajero al azar: estos datos son de la tanda, no de tu pasajero. Clima: Open-Meteo.</div>
   </div>
 </div>
@@ -752,7 +752,7 @@
        ['Te queda', r.tr ? 'a ~' + r.tr + ' min' : '?'],
        ['Fuente', r.fuente || '?']
       ] : [r.tipo === 'barco' ? ['Empresa', P.id === 'CEX' ? 'Colonia Express' : 'Buquebus'] : ['Vuelo', r.vuelo || '?'],
-       ['Tipo', r.tipo === 'I' ? 'internacional' : r.tipo === 'barco' ? 'barco' : 'cabotaje'],
+       r.tipo === 'barco' ? ['Viene de', pretty(r.origen) || '?'] : ['Tipo', r.tipo === 'I' ? 'internacional' : 'cabotaje'],
        ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
        [r.tipo === 'barco' ? 'Llega' : 'Aterriza', r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?'],
        ['Salen a buscar un Uber', '~' + hhmm(new Date(r.salida_gente)) + ' (' + (r.tipo === 'barco' ? 'amarra + ~25 min' : r.tipo === 'I' ? 'aterriza + ~45 min por migraciones' : 'aterriza + ~20 min') + ', aprox.)'],
