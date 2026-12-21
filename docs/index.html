@@ -139,7 +139,7 @@
   <div class="legend" id="sizeLegend">
   </div>
   <div class="legend">
-    <span>Gente que sale junta (en ~25 min):</span>
+    <span>Gente que sale junta (en ~15 min):</span>
     <span><i class="sw" style="border-radius:3px;background:#22C55E"></i>hasta 300</span>
     <span><i class="sw" style="border-radius:3px;background:#FACC15"></i>300–600</span>
     <span><i class="sw" style="border-radius:3px;background:#EF4444"></i>600–900</span>
@@ -316,38 +316,44 @@
     // perfil horizontal (igual para todas las columnas)
     // por fila y columna: gente (en 40 min) y si se llega a tiempo (desvanecido, sin corte)
     var dens = cols.map(function () { return new Float32Array(H); });
+    var spread = cols.map(function () { return new Float32Array(H); });
     var mul = cols.map(function () { return new Float32Array(H); });
     for (var y = 0; y < H; y++) {
       var m = (y / dpr - top) / pxPerMin;
       cols.forEach(function (c, ci) {
-        var best = 0, bestMul = 1;
+        var best = 0, bestMul = 1, bestSp = 0;
         c.groups.forEach(function (g) {
-          var d = 0;
+          var d = 0, sp = 0;
           for (var i = 0; i < g.pts.length; i++) {
             var dm = m - g.pts[i].m;
             if (dm < 0) dm = -dm;
             if (dm >= 20) continue;
-            // Ventana de ~25 min con bordes suaves: los vuelos cercanos se suman y suben de color.
-            d += g.pts[i].p * (dm <= 6 ? 1 : 1 - smooth01((dm - 6) / 14));
+            // Color: ventana corta (~15 min). Solo una ráfaga de vuelos seguidos llega a rojo.
+            if (dm < 11) d += g.pts[i].p * (dm <= 4 ? 1 : 1 - smooth01((dm - 4) / 7));
+            // Forma: mancha grande (~±20 min) para que las de vuelos cercanos se toquen.
+            sp = Math.max(sp, Math.min(1, g.pts[i].p / 250) * (1 - smooth01(dm / 20)));
           }
           if (d > best) { best = d; bestMul = 0.3 + 0.7 * smooth01((m - g.tr + 8) / 16); }
+          if (sp > bestSp) bestSp = sp;
         });
-        dens[ci][y] = best; mul[ci][y] = bestMul;
+        dens[ci][y] = best; mul[ci][y] = bestMul; spread[ci][y] = bestSp;
       });
     }
     cols.forEach(function (c, ci) {
       var cx = Math.round((ci + 0.5) * colW * dpr);
       for (var y = 0; y < H; y++) {
-        var d0 = dens[ci][y]; if (d0 < 8) continue;
+        var d0 = dens[ci][y], sp0 = spread[ci][y]; if (sp0 < 0.02 && d0 < 8) continue;
         var mm = mul[ci][y];
         // Más gente = mancha más ancha (hasta casi el ancho de la columna).
-        var w = (10 + 22 * Math.sqrt(Math.min(1, d0 / 900))) * dpr, w2 = 2 * w * w, R = Math.min(reach, Math.ceil(w * 3));
+        var w = (12 + 20 * Math.sqrt(Math.min(1, d0 / 900))) * dpr, w2 = 2 * w * w, R = Math.min(reach, Math.ceil(w * 3));
         for (var dx = -R; dx <= R; dx++) {
           var x = cx + dx; if (x < 0 || x >= W) continue;
-          var d = d0 * Math.exp(-dx * dx / w2);
-          if (d < 8) continue;
-          var col = smoothColor(d);
-          var a = 0.6 * Math.pow(smooth01((d - 8) / 500), 0.7) * mm;
+          var f = Math.exp(-dx * dx / w2);
+          var d = d0 * f;
+          var col = smoothColor(Math.max(d, 40));
+          // Opacidad: la mancha grande (verde suave) + más fuerte donde hay más gente.
+          var a = Math.max(0.42 * sp0 * f, 0.6 * Math.pow(smooth01((d - 8) / 500), 0.7)) * mm;
+          if (a < 0.01) continue;
           var o = (y * W + x) * 4;
           // si dos columnas se tocan, gana la más fuerte
           if (data[o + 3] >= a * 255) continue;
