@@ -875,7 +875,6 @@
     }
     var hr = new Date(r.salida_gente).getHours();
     if (hr >= 0 && hr < 6 && tips.length < 4) tips.push([['Llegan de madrugada: ', 0], ['música baja y poca charla.', 1]]);
-    if (r.tipo === 'I' && !boat && tips.length < 4) tips.push([['Internacional: tardan ~45 min en salir por migraciones y aduana. Si llegás justo, no te vayas.', 0]]);
     if (boat && tips.length < 4) tips.push([['Vienen de Uruguay: muchos con valijas y compras. Bajate a abrir el baúl.', 0]]);
     if (!tips.length) tips.push([['Nada especial: en hora y sin cambio grande de clima.', 0]]);
     return tips.slice(0, 4);
@@ -900,24 +899,25 @@
     var dl = r.delay >= 5 ? ' · demorado ' + r.delay + ' min' : r.delay <= -5 ? ' · adelantado ' + (-r.delay) + ' min' : ' · en hora';
     var sale = ['Salen a buscar un Uber', '~' + hhmm(new Date(r.salida_gente)) + ' (' + (boat ? 'amarra + ~25 min' : r.tipo === 'I' ? 'aterriza + ~45 min por migraciones' : 'aterriza + ~20 min') + ', aprox.)'];
     if (boat) return [
+      ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
       ['Viene de', flagOf('UY') + ' ' + (pretty(r.origen) || '?') + ', Uruguay'],
       ['Empresa', P.id === 'CEX' ? 'Colonia Express' : 'Buquebus'],
       ['Llega', r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?'],
-      ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
       sale,
       ['Clima', clima]
     ];
     var f = [
+      ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
       ['Viene de', (r.cc ? flagOf(r.cc) + ' ' : '') + (pretty(r.origen) || '?') + (r.cc && COUNTRY_NAME[r.cc] ? ', ' + COUNTRY_NAME[r.cc] : '')],
       ['Idioma', r.info && LANG[r.info.o[2]] ? LANG[r.info.o[2]][0] + ' · decí "' + LANG[r.info.o[2]][1] + '"' : 'castellano'],
       ['Duración', r.info ? '~' + String(Math.round(r.info.o[3] * 2) / 2).replace('.', ',') + ' h de vuelo' : '?'],
       ['Vuelo', (r.vuelo || '?') + ' · ' + (r.tipo === 'I' ? 'internacional' : 'cabotaje') + (r.cuerpo === 'WB' ? ' · avión grande' : r.cuerpo === 'NB' ? ' · avión mediano' : '')],
       ['Programado', r.hora_programada ? hhmm(new Date(r.hora_programada)) : '?'],
       [/aterriz/i.test(r.estado || '') ? 'Aterrizó' : 'Aterriza', (r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?') + (r.hora_programada && r.hora_estimada ? dl : '')],
-      ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
+      r.tipo === 'I' ? ['Migraciones', 'tardan ~45 min en salir; si llegás justo, no te vayas'] : null,
       sale,
       ['Clima', clima]
-    ];
+    ].filter(Boolean);
     return f;
   }
 
