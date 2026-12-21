@@ -31,10 +31,10 @@
   .heads > div { flex:1; text-align:center; min-width:0; }
   .heads .n { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .heads .t { font-size:11px; color:var(--muted); margin-top:2px; }
-  .chart { position:relative; padding-left:0; overflow:visible; flex:1; min-height:440px; }
+  .chart { position:relative; padding-left:0; overflow:visible; flex:none; }
   .axis { position:relative; width:42px; flex:none; }
   .tick { position:absolute; left:0; font-size:11px; color:var(--muted); transform:translateY(-50%); }
-  .tick.now { color:var(--fg); font-weight:600; }
+  .tick.now { color:#FF2D55; font-weight:700; }
   .col { position:relative; flex:1; }
   .rail { position:absolute; z-index:2; left:50%; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--line); }
   .block { position:absolute; left:0; right:0; top:0;
@@ -51,7 +51,8 @@
   .flag { font-size:15px; margin-right:4px; }
   .col { cursor:pointer; }
   .dot.far { opacity:.35; }
-  .nowline { position:absolute; left:42px; right:0; top:0; height:1px; background:var(--fg); opacity:.5; }
+  .nowline { position:absolute; left:42px; right:0; top:0; height:2px; margin-top:-1px; background:#FF2D55; z-index:5; box-shadow:0 0 6px rgba(255,45,85,.7); }
+  .past { position:absolute; left:42px; right:0; top:0; background:rgba(18,20,24,.55); z-index:4; pointer-events:none; }
   .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--muted); align-items:center; }
   .legend span { display:flex; align-items:center; gap:5px; }
   .sw { width:10px; height:10px; border-radius:50%; display:inline-block; }
@@ -134,7 +135,8 @@
     <span><i class="sw" style="background:#7DD3FC"></i>Cabotaje</span>
     <span><i class="sw" style="background:var(--boat);border-radius:2px"></i>Barco</span>
     <span><i class="sw" style="background:var(--otr)"></i>Crucero, partido o recital</span>
-    <span>Tamaño = gente que trae</span>
+    </div>
+  <div class="legend" id="sizeLegend">
   </div>
   <div class="legend">
     <span>Gente que sale junta (en ~15 min):</span>
@@ -176,6 +178,7 @@
   // Datos que genera el Action cada 10 minutos.
   var DATA_URL = 'https://raw.githubusercontent.com/mdalmeida/radar-de-arribos/datos/arribos.json';
   var SPAN_MIN = 180;          // ventana visible: ahora + 3 h
+  var PAST_MIN = 30;           // y media hora para atrás
   var WINDOW_MIN = 40;         // ventana para "mejor jugada"
   var REFRESH_MS = 2 * 60 * 1000;
   // Lugares: coordenadas aproximadas de donde sale la gente.
@@ -201,6 +204,8 @@
   };
   // Color del ícono: rojo internacional, celeste cabotaje, blanco barco, naranja otros.
   var ICON_INK = { I: '#F43F5E', D: '#7DD3FC', barco: '#F8FAFC', crucero: '#F59E0B', futbol: '#F59E0B', evento: '#F59E0B' };
+  // Tamaño del ícono: bien distinto entre avión chico (~120) y grande (~220); barcos al tope.
+  function iconSize(p) { return Math.max(14, Math.min(34, Math.round(6 + p / 12))); }
   function iconFor(it) {
     var k = it.tipo === 'barco' ? 'boat' : it.tipo === 'crucero' ? 'cruise' : it.tipo === 'futbol' ? 'ball' : it.tipo === 'evento' ? 'note' : 'plane';
     var ink = ICON_INK[it.tipo] || ICON_INK.D;
@@ -311,38 +316,44 @@
     // perfil horizontal (igual para todas las columnas)
     // por fila y columna: gente (en 40 min) y si se llega a tiempo (desvanecido, sin corte)
     var dens = cols.map(function () { return new Float32Array(H); });
+    var spread = cols.map(function () { return new Float32Array(H); });
     var mul = cols.map(function () { return new Float32Array(H); });
     for (var y = 0; y < H; y++) {
       var m = (y / dpr - top) / pxPerMin;
       cols.forEach(function (c, ci) {
-        var best = 0, bestMul = 1;
+        var best = 0, bestMul = 1, bestSp = 0;
         c.groups.forEach(function (g) {
-          var d = 0;
+          var d = 0, sp = 0;
           for (var i = 0; i < g.pts.length; i++) {
             var dm = m - g.pts[i].m;
             if (dm < 0) dm = -dm;
-            if (dm >= 11) continue;
-            // Ventana corta (~15 min, bordes suaves): vuelos muy seguidos suben de color.
-            d += g.pts[i].p * (dm <= 4 ? 1 : 1 - smooth01((dm - 4) / 7));
+            if (dm >= 20) continue;
+            // Color: ventana corta (~15 min). Solo una ráfaga de vuelos seguidos llega a rojo.
+            if (dm < 11) d += g.pts[i].p * (dm <= 4 ? 1 : 1 - smooth01((dm - 4) / 7));
+            // Forma: mancha grande (~±20 min) para que las de vuelos cercanos se toquen.
+            sp = Math.max(sp, Math.min(1, g.pts[i].p / 250) * (1 - smooth01(dm / 20)));
           }
           if (d > best) { best = d; bestMul = 0.3 + 0.7 * smooth01((m - g.tr + 8) / 16); }
+          if (sp > bestSp) bestSp = sp;
         });
-        dens[ci][y] = best; mul[ci][y] = bestMul;
+        dens[ci][y] = best; mul[ci][y] = bestMul; spread[ci][y] = bestSp;
       });
     }
     cols.forEach(function (c, ci) {
       var cx = Math.round((ci + 0.5) * colW * dpr);
       for (var y = 0; y < H; y++) {
-        var d0 = dens[ci][y]; if (d0 < 8) continue;
+        var d0 = dens[ci][y], sp0 = spread[ci][y]; if (sp0 < 0.02 && d0 < 8) continue;
         var mm = mul[ci][y];
         // Más gente = mancha más ancha (hasta casi el ancho de la columna).
-        var w = (6 + 18 * Math.sqrt(Math.min(1, d0 / 900))) * dpr, w2 = 2 * w * w, R = Math.min(reach, Math.ceil(w * 3));
+        var w = (12 + 20 * Math.sqrt(Math.min(1, d0 / 900))) * dpr, w2 = 2 * w * w, R = Math.min(reach, Math.ceil(w * 3));
         for (var dx = -R; dx <= R; dx++) {
           var x = cx + dx; if (x < 0 || x >= W) continue;
-          var d = d0 * Math.exp(-dx * dx / w2);
-          if (d < 8) continue;
-          var col = smoothColor(d);
-          var a = 0.6 * Math.pow(smooth01((d - 8) / 500), 0.7) * mm;
+          var f = Math.exp(-dx * dx / w2);
+          var d = d0 * f;
+          var col = smoothColor(Math.max(d, 40));
+          // Opacidad: la mancha grande (verde suave) + más fuerte donde hay más gente.
+          var a = Math.max(0.42 * sp0 * f, 0.6 * Math.pow(smooth01((d - 8) / 500), 0.7)) * mm;
+          if (a < 0.01) continue;
           var o = (y * W + x) * 4;
           // si dos columnas se tocan, gana la más fuerte
           if (data[o + 3] >= a * 255) continue;
@@ -400,18 +411,19 @@
 
     var chart = document.getElementById('chart');
     var axis = document.getElementById('axis');
-    Array.prototype.slice.call(chart.querySelectorAll('.col, .nowline, .empty')).forEach(function (n) { n.remove(); });
+    Array.prototype.slice.call(chart.querySelectorAll('.col, .nowline, .past, .empty')).forEach(function (n) { n.remove(); });
     axis.innerHTML = '';
-    var H = chart.clientHeight - 16;
-    var TOP = 8;
-    var pxPerMin = H / SPAN_MIN;
+    // Escala fija y más estirada (~50% más que antes) + media hora hacia atrás.
+    var pxPerMin = 3.6;
+    chart.style.height = Math.round(16 + (PAST_MIN + SPAN_MIN) * pxPerMin) + 'px';
+    var TOP = 8 + PAST_MIN * pxPerMin;
 
     // ejes
     var ticks = [{ m: 0, label: 'Ahora', now: true }];
     var first = new Date(now); first.setSeconds(0, 0);
     var mm = first.getMinutes(); var add = 30 - (mm % 30);
-    for (var t = add; t < SPAN_MIN; t += 30) {
-      if (t < 12) continue;
+    for (var t = add - 60; t < SPAN_MIN; t += 30) {
+      if (t < -PAST_MIN || Math.abs(t) < 12) continue;
       ticks.push({ m: t, label: hhmm(new Date(now.getTime() + t * 60000)) });
     }
     ticks.forEach(function (tk) {
@@ -446,7 +458,7 @@
           var t = pl.multi ? (typeof it.lat === 'number' ? travelMin(pos, it) : 30) : tr;
           return { it: it, m: m, people: estPeople(it), tr: t, site: it.sitio || pl.id };
         })
-        .filter(function (a) { return a.m >= -5 && a.m <= SPAN_MIN; })
+        .filter(function (a) { return a.m >= -PAST_MIN && a.m <= SPAN_MIN; })
         .sort(function (a, b) { return a.m - b.m; });
 
       // Grupos: en "Otros" cada sitio suma su propio calor (un partido en River no se suma a un crucero).
@@ -456,14 +468,14 @@
         // Un estadio lleno ya es violeta: más gente no cambia nada.
         return { tr: groups[k][0].tr, pts: groups[k].map(function (a) { return { m: a.m, p: Math.min(a.people, 2000) }; }) };
       }) });
-      if (!pl.multi) col.appendChild(el('div', 'block', 'height:' + (TOP + Math.min(tr, SPAN_MIN) * pxPerMin) + 'px'));
+      if (!pl.multi) col.appendChild(el('div', 'block', 'top:' + TOP + 'px;height:' + (Math.min(tr, SPAN_MIN) * pxPerMin) + 'px'));
       col.appendChild(el('div', 'rail'));
       var lastLbl = {}, prevLbl = null;
       arr.forEach(function (a) {
         // Tamaño del ícono según la gente que trae (avión chico, avión grande, barco grande).
-        var size = Math.max(14, Math.min(34, Math.round(6 + Math.sqrt(a.people) * 1.0)));
+        var size = iconSize(a.people);
         var it = a.it;
-        var top = TOP + Math.max(0, a.m) * pxPerMin;
+        var top = TOP + a.m * pxPerMin;
         var btn = el('div', 'dot' + (a.m < a.tr ? ' far' : ''),
           'left:calc(50% - ' + size / 2 + 'px);top:' + (top - size / 2) + 'px;width:' + size + 'px;height:' + size + 'px');
         btn.innerHTML = iconFor(it);
@@ -504,6 +516,7 @@
       });
     });
     drawHeat(chart, heatCols, colW, pxPerMin, TOP);
+    chart.appendChild(el('div', 'past', 'height:' + TOP + 'px'));
     chart.appendChild(el('div', 'nowline', 'top:' + TOP + 'px'));
 
     if (!items.length) {
@@ -842,6 +855,17 @@
       list.appendChild(row);
     });
   }
+
+  // Referencia de tamaños: mismo cálculo que los íconos del gráfico.
+  (function () {
+    var box = document.getElementById('sizeLegend');
+    var t = el('span'); t.textContent = 'Tamaño según la gente:'; box.appendChild(t);
+    [[{ tipo: 'D' }, 120, 'avión chico ~120'], [{ tipo: 'D' }, 220, 'avión grande ~220'], [{ tipo: 'barco' }, 700, 'Buquebus ~700']].forEach(function (x) {
+      var sz = iconSize(x[1]);
+      var sp = el('span'); var ic = el('i', '', 'display:inline-block;width:' + sz + 'px;height:' + sz + 'px');
+      ic.innerHTML = iconFor(x[0]); sp.appendChild(ic); sp.appendChild(document.createTextNode(x[2])); box.appendChild(sp);
+    });
+  })();
 
   document.getElementById('back').addEventListener('click', closePanel);
   document.getElementById('gpsRetry').addEventListener('click', locate);
