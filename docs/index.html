@@ -104,6 +104,11 @@
   #recoBig { font-weight:700; color:#fff; white-space:nowrap; }
   #recoSmall { color:#BFDBFE; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   #recoMore { margin-left:auto; color:#fff; font-size:16px; }
+  #alertas { display:flex; flex-direction:column; gap:6px; border-color:#7C2D12; background:#1F1410; }
+  #alertas .al { display:flex; gap:8px; font-size:13px; line-height:1.4; color:#F3E8E2; }
+  #alertas .al.off { color:var(--muted); }
+  #alertas .al a { color:#FDBA74; }
+  #alertas .al .ic { flex:none; }
   .fine { font-size:11px; color:var(--muted); line-height:1.4; }
   #detail { min-height:20px; font-size:13px; color:#C9CED8; }
   .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center;
@@ -129,6 +134,8 @@
     <span class="small" id="dataWhy"></span>
     <button type="button" id="dataRetry" style="align-self:flex-start;margin-top:4px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:#262B34;color:var(--fg);font:inherit;font-size:13px;cursor:pointer">Reintentar ahora</button>
   </div>
+
+  <div class="card" id="alertas" hidden aria-live="polite"></div>
 
   <button id="reco" type="button" aria-label="Sugerencia: ver el mejor lugar">
     <span aria-hidden="true">👉</span>
@@ -200,6 +207,7 @@
     { id: 'OTR', name: 'Otros', multi: true }
   ];
   var OTROS_URL = 'https://raw.githubusercontent.com/mdalmeida/radar-de-arribos/datos/otros.json';
+  var ALERTAS_URL = 'https://raw.githubusercontent.com/mdalmeida/radar-de-arribos/datos/alertas.json';
   var OTHER_TYPES = { crucero: 'Crucero', futbol: 'Partido', evento: 'Recital / show' };
   var DEFAULT_POS = { lat: -34.5875, lon: -58.4200, label: 'Palermo (sin GPS)' };
   var COLORS = { I: 'var(--int)', D: 'var(--dom)', barco: 'var(--boat)', crucero: 'var(--otr)', futbol: 'var(--otr)', evento: 'var(--otr)' };
@@ -255,9 +263,46 @@
       .then(function (j) { state.otros = j.items || []; state.otrosFuentes = j.fuentes || {}; state.otrosGen = j.generado_en; render(); if (state.panel) drawPanel(); })
       .catch(function () { /* sin otros no es grave: la columna queda vacía */ });
   }
+  // ---------- Alertas de calle: lluvia, paros anunciados, cortes de subte
+  function loadAlertas() {
+    fetch(ALERTAS_URL + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) { state.alertas = j; drawAlertas(); drawSources(); })
+      .catch(function () { /* sin alertas no es grave */ });
+  }
+  function drawAlertas() {
+    var box = document.getElementById('alertas'), A = state.alertas;
+    box.innerHTML = '';
+    var rows = [];
+    var add = function (ic, text, link, off) {
+      var d = el('div', 'al' + (off ? ' off' : ''));
+      var i = el('span', 'ic'); i.textContent = ic; d.appendChild(i);
+      var t = el('span'); t.textContent = text;
+      if (link) { var a = document.createElement('a'); a.href = link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ' Leer nota ›'; t.appendChild(a); }
+      d.appendChild(t); rows.push(d);
+    };
+    var fresh = A && A.generado_en && (new Date() - new Date(A.generado_en)) < 40 * 60000;
+    if (fresh && A.lluvia) {
+      var L = A.lluvia, hasta = L.hasta ? ' hasta ~' + hhmm(new Date(L.hasta)) : '';
+      var fuerte = L.fuerte ? ' fuerte' : '';
+      if (L.llueve_ya) add('🌧️', 'Está lloviendo' + hasta + '. La gente deja el bondi y pide auto.');
+      else if (L.empieza) add('🌧️', 'Lluvia' + fuerte + ' desde ~' + hhmm(new Date(L.empieza)) + hasta + ': salí con el auto.');
+      (L.eventos || []).forEach(function (e) { add('🎤', 'Con lluvia sale la gente de ' + e.titulo + ' (~' + hhmm(new Date(e.salida_gente)) + ').'); });
+    }
+    if (A) (A.paros || []).forEach(function (p) {
+      if (p.no_va) add('✅', 'Se levantaría el paro de ' + p.nombre + ': ' + p.titulo + '.', p.link, true);
+      else add('🚨', 'Posible paro de ' + p.nombre + ': ' + p.titulo + '. Si se confirma, conviene salir más temprano.', p.link);
+    });
+    if (fresh && A.subte) A.subte.forEach(function (s) {
+      if (!s.largo_plazo) add('🚇', (s.lineas.length && !/^l[ií]nea/i.test(s.texto) ? 'Línea ' + s.lineas.join(', ') + ': ' : '') + s.texto);
+    });
+    rows.forEach(function (r) { box.appendChild(r); });
+    box.hidden = !rows.length;
+  }
   function allItems() { return ((state.data && state.data.items) || []).concat(state.otros || []); }
   function load() {
     loadOtros();
+    loadAlertas();
     fetch(DATA_URL + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function (j) { state.data = j; state.error = null; render(); if (state.panel) drawPanel(); })
@@ -576,6 +621,13 @@
       return n ? ['ok', n + ' ' + what + ' en las próximas 48 h · leído ' + ago(new Date(of[tipo]))]
                : ['ok', 'anda, pero no hay ' + what + ' en las próximas 48 h · leído ' + ago(new Date(of[tipo]))];
     };
+    var AF = (state.alertas && state.alertas.fuentes) || {};
+    var alerta = function (k) {
+      var f = AF[k];
+      if (!f) return ['idle', 'sin datos todavía'];
+      if (f.sin_clave) return ['idle', 'falta cargar la clave'];
+      return f.ok ? ['ok', 'andando · leído ' + ago(new Date(f.leido))] : ['bad', 'no respondió en la última lectura'];
+    };
     var wx = Object.keys(state.wx).filter(function (k) { return typeof state.wx[k].t === 'number'; }).length;
     return [
       ['Vuelos de Ezeiza y Aeroparque', 'Aeropuertos Argentina (AA2000)', robot(cnt(items, function (i) { return i.lugar === 'EZE' || i.lugar === 'AEP'; }), 'vuelos')],
@@ -584,7 +636,10 @@
       ['Cruceros', 'CruiseMapper (calendario del puerto)', otro('crucero', 'escalas')],
       ['Fútbol', 'ESPN (Liga, Copa Argentina, Libertadores, Sudamericana)', otro('futbol', 'partidos')],
       ['Recitales y shows', 'Songkick (agenda de Buenos Aires)', otro('evento', 'shows')],
-      ['Clima', 'Open-Meteo', wx ? ['ok', 'andando'] : ['idle', 'se consulta al abrir un lugar']]
+      ['Clima', 'Open-Meteo', wx ? ['ok', 'andando'] : ['idle', 'se consulta al abrir un lugar']],
+      ['Lluvia por empezar', 'Open-Meteo (pronóstico cada 15 min)', alerta('lluvia')],
+      ['Paros anunciados', 'Titulares de Google News (no hay fuente oficial)', alerta('paros')],
+      ['Cortes de subte', 'API de Transporte de la Ciudad', alerta('subte')]
     ];
   }
   var LED = { ok: '#22C55E', warn: '#FACC15', bad: '#EF4444', idle: '#6B7280' };
