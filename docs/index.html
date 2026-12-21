@@ -85,8 +85,8 @@
   details.row > summary::-webkit-details-marker { display:none; }
   details.row .chev { color:var(--muted); transition:transform .15s; flex:none; margin-top:2px; }
   details.row[open] .chev { transform:rotate(90deg); }
-  .facts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 12px; padding:0 12px 4px 70px; font-size:12px; color:var(--muted); }
-  .facts b { display:block; color:var(--fg); font-size:13px; font-weight:600; }
+  .facts { display:flex; flex-direction:column; gap:5px; padding:0 12px 4px 70px; font-size:13px; color:var(--muted); line-height:1.35; }
+  .facts b { color:var(--fg); font-weight:600; }
   .tips { padding:8px 12px 12px 70px; display:flex; flex-direction:column; gap:6px; }
   @media (prefers-reduced-motion: reduce) { details.row .chev { transition:none; } }
   .badge { font-size:11px; border-radius:6px; padding:3px 6px; flex:none; color:var(--muted); border:1px solid var(--border); }
@@ -866,7 +866,7 @@
         // Barcos: detalle corto, sin datos repetidos.
         return r.tipo !== 'barco' || ['Empresa', 'Viene de', 'Gente', 'Llega', 'Salen a buscar un Uber', 'Clima'].indexOf(f[0]) >= 0;
       }).forEach(function (f) {
-        var d = el('div'); var bb = el('b'); bb.textContent = f[1]; d.appendChild(document.createTextNode(f[0])); d.appendChild(bb); facts.appendChild(d);
+        var d = el('div'); var bb = el('b'); bb.textContent = f[1]; d.appendChild(document.createTextNode(f[0] + ': ')); d.appendChild(bb); facts.appendChild(d);
       });
       row.appendChild(facts);
       var tips = el('div', 'tips');
