@@ -129,11 +129,11 @@
     <span>Tamaño = gente que sale</span>
   </div>
   <div class="legend">
-    <span>Gente que sale en 40 min:</span>
-    <span><i class="sw" style="border-radius:3px;background:#22C55E"></i>hasta 400</span>
-    <span><i class="sw" style="border-radius:3px;background:#FACC15"></i>400–900</span>
-    <span><i class="sw" style="border-radius:3px;background:#EF4444"></i>900–1500</span>
-    <span><i class="sw" style="border-radius:3px;background:#A855F7"></i>más de 1500</span>
+    <span>Gente que sale junta (en ~15 min):</span>
+    <span><i class="sw" style="border-radius:3px;background:#22C55E"></i>hasta 300</span>
+    <span><i class="sw" style="border-radius:3px;background:#FACC15"></i>300–600</span>
+    <span><i class="sw" style="border-radius:3px;background:#EF4444"></i>600–900</span>
+    <span><i class="sw" style="border-radius:3px;background:#A855F7"></i>más de 900</span>
     <span><i class="sw" style="border-radius:2px;width:14px;background:repeating-linear-gradient(135deg,#2A2E36 0 3px,#1A1D23 3px 6px)"></i>No llegás a tiempo</span>
   </div>
   <div id="detail">Tocá una columna para ver sus arribos de las próximas 3 horas.</div>
@@ -267,7 +267,7 @@
   // Escalones: gente saliendo junta en ~20 min. Verde -> amarillo -> rojo -> violeta.
   var LEVELS = [[1000, [168, 85, 247]], [600, [239, 68, 68]], [250, [250, 204, 21]], [40, [34, 197, 94]]];
   // Color con transición suave entre escalones (centrada en cada umbral).
-  var STOPS = [[40, [34, 197, 94]], [300, [34, 197, 94]], [470, [250, 204, 21]], [800, [250, 204, 21]], [980, [239, 68, 68]], [1380, [239, 68, 68]], [1620, [168, 85, 247]]];
+  var STOPS = [[40, [34, 197, 94]], [260, [34, 197, 94]], [340, [250, 204, 21]], [520, [250, 204, 21]], [640, [239, 68, 68]], [820, [239, 68, 68]], [960, [168, 85, 247]]];
   function smoothColor(d) {
     if (d <= STOPS[0][0]) return STOPS[0][1];
     for (var i = 1; i < STOPS.length; i++) {
@@ -283,7 +283,7 @@
     return null;
   }
   // Calor: un solo lienzo para todo el gráfico. En cada altura, el color dice cuánta gente sale
-  // en ~40 min alrededor de esa hora (la misma cuenta que la tarjeta "Mejor jugada").
+  // junta en ~15 min alrededor de esa hora: una ráfaga de vuelos seguidos sube de color.
   // Ancho de la ventana gaussiana: sigma*raíz(2π) ≈ 40 min.
   var HEAT_SIGMA_MIN = 16;
   function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
@@ -310,9 +310,9 @@
           for (var i = 0; i < g.pts.length; i++) {
             var dm = m - g.pts[i].m;
             if (dm < 0) dm = -dm;
-            if (dm >= 26) continue;
-            // Ventana de 40 min con bordes suaves: igual a la cuenta de la tarjeta.
-            d += g.pts[i].p * (dm <= 14 ? 1 : 1 - smooth01((dm - 14) / 12));
+            if (dm >= 11) continue;
+            // Ventana corta (~15 min, bordes suaves): vuelos muy seguidos suben de color.
+            d += g.pts[i].p * (dm <= 4 ? 1 : 1 - smooth01((dm - 4) / 7));
           }
           if (d > best) { best = d; bestMul = 0.3 + 0.7 * smooth01((m - g.tr + 8) / 16); }
         });
@@ -325,13 +325,13 @@
         var d0 = dens[ci][y]; if (d0 < 8) continue;
         var mm = mul[ci][y];
         // Más gente = mancha más ancha (hasta casi el ancho de la columna).
-        var w = (7 + 17 * smooth01(d0 / 1600)) * dpr, w2 = 2 * w * w, R = Math.min(reach, Math.ceil(w * 3));
+        var w = (6 + 18 * Math.sqrt(Math.min(1, d0 / 900))) * dpr, w2 = 2 * w * w, R = Math.min(reach, Math.ceil(w * 3));
         for (var dx = -R; dx <= R; dx++) {
           var x = cx + dx; if (x < 0 || x >= W) continue;
           var d = d0 * Math.exp(-dx * dx / w2);
           if (d < 8) continue;
           var col = smoothColor(d);
-          var a = 0.6 * Math.pow(smooth01((d - 8) / 900), 0.7) * mm;
+          var a = 0.6 * Math.pow(smooth01((d - 8) / 500), 0.7) * mm;
           var o = (y * W + x) * 4;
           // si dos columnas se tocan, gana la más fuerte
           if (data[o + 3] >= a * 255) continue;
