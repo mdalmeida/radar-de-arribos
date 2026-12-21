@@ -87,6 +87,8 @@
   details.row[open] .chev { transform:rotate(90deg); }
   .facts { display:flex; flex-direction:column; gap:5px; padding:0 12px 4px 70px; font-size:13px; color:var(--muted); line-height:1.35; }
   .facts b { color:var(--fg); font-weight:600; }
+  .facts > div { position:relative; padding-left:12px; }
+  .facts > div::before { content:''; position:absolute; left:0; top:0.42em; width:5px; height:5px; border-radius:50%; background:var(--muted); }
   .tips { padding:8px 12px 12px 70px; display:flex; flex-direction:column; gap:6px; }
   @media (prefers-reduced-motion: reduce) { details.row .chev { transition:none; } }
   .badge { font-size:11px; border-radius:6px; padding:3px 6px; flex:none; color:var(--muted); border:1px solid var(--border); }
