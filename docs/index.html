@@ -142,7 +142,7 @@
     <span><i class="sw" style="background:#F43F5E"></i>Internacional</span>
     <span><i class="sw" style="background:#7DD3FC"></i>Cabotaje</span>
     <span><i class="sw" style="background:var(--boat);border-radius:2px"></i>Barco</span>
-    <span><i class="sw" style="background:var(--otr)"></i>Crucero, partido o recital</span>
+    <span><i class="sw" style="background:var(--otr)"></i>Crucero, partido, show, teatro o boliche</span>
     </div>
   <div class="legend" id="sizeLegend">
   </div>
@@ -194,27 +194,29 @@
     { id: 'AEP', name: 'Aeroparque', lat: -34.5592, lon: -58.4156 },
     { id: 'BQB', name: 'Buquebus',   lat: -34.5944, lon: -58.3706 },
     { id: 'CEX', name: 'Colonia',    lat: -34.6339, lon: -58.3606 },
-    // Otros: cruceros, partidos y recitales. Cada uno trae su propia ubicación.
+    // Otros: cruceros, partidos, recitales, teatros y boliches. Cada uno trae su propia ubicación.
     { id: 'OTR', name: 'Otros', multi: true }
   ];
   var OTROS_URL = 'https://raw.githubusercontent.com/mdalmeida/radar-de-arribos/datos/otros.json';
-  var OTHER_TYPES = { crucero: 'Crucero', futbol: 'Partido', evento: 'Recital / show' };
+  var OTHER_TYPES = { crucero: 'Crucero', futbol: 'Partido', evento: 'Recital / show', teatro: 'Salida de teatros', boliche: 'Salida de boliches' };
   var DEFAULT_POS = { lat: -34.5875, lon: -58.4200, label: 'Palermo (sin GPS)' };
-  var COLORS = { I: 'var(--int)', D: 'var(--dom)', barco: 'var(--boat)', crucero: 'var(--otr)', futbol: 'var(--otr)', evento: 'var(--otr)' };
+  var COLORS = { I: 'var(--int)', D: 'var(--dom)', barco: 'var(--boat)', crucero: 'var(--otr)', futbol: 'var(--otr)', evento: 'var(--otr)', teatro: 'var(--otr)', boliche: 'var(--otr)' };
   // Íconos dentro de cada punto (trazos simples, 24x24).
   var ICONS = {
     plane: '<path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0v5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z"/>',
     boat: '<path d="M4 15l1.5-5h13L20 15z"/><path d="M8 10V7h6l2 3"/><path d="M2 19c2 1.3 4 1.3 6 0s4-1.3 6 0 4 1.3 6 0" fill="none" stroke-width="2" stroke-linecap="round"/>',
     cruise: '<path d="M3 14h18l-2.5 4h-13z"/><path d="M6 14v-3h12v3"/><path d="M9 11V8h6v3"/><path d="M11 8V5h2v3"/>',
     ball: '<circle cx="12" cy="12" r="9" fill="none" stroke-width="2.4"/><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z"/>',
+    mask: '<path d="M4 4h16v7a8 8 0 0 1-16 0z"/><circle cx="9" cy="9" r="1.6" fill="#121418"/><circle cx="15" cy="9" r="1.6" fill="#121418"/><path d="M8.5 13.5q3.5 3 7 0" fill="none" stroke="#121418" stroke-width="1.8" stroke-linecap="round"/>',
+    glass: '<path d="M4 4h16l-8 9z"/><path d="M12 12v7M8 20h8" fill="none" stroke-width="2.4" stroke-linecap="round"/>',
     note: '<path d="M9 17.5V6l10-2v11.5" fill="none" stroke-width="2.4"/><circle cx="6.5" cy="17.5" r="2.8"/><circle cx="16.5" cy="15.5" r="2.8"/>'
   };
   // Color del ícono: rojo internacional, celeste cabotaje, blanco barco, naranja otros.
-  var ICON_INK = { I: '#F43F5E', D: '#7DD3FC', barco: '#F8FAFC', crucero: '#F59E0B', futbol: '#F59E0B', evento: '#F59E0B' };
+  var ICON_INK = { I: '#F43F5E', D: '#7DD3FC', barco: '#F8FAFC', crucero: '#F59E0B', futbol: '#F59E0B', evento: '#F59E0B', teatro: '#F59E0B', boliche: '#F59E0B' };
   // Tamaño del ícono: bien distinto entre avión chico (~120) y grande (~220); barcos al tope.
   function iconSize(p) { return Math.max(14, Math.min(34, Math.round(6 + p / 12))); }
   function iconFor(it) {
-    var k = it.tipo === 'barco' ? 'boat' : it.tipo === 'crucero' ? 'cruise' : it.tipo === 'futbol' ? 'ball' : it.tipo === 'evento' ? 'note' : 'plane';
+    var k = it.tipo === 'barco' ? 'boat' : it.tipo === 'crucero' ? 'cruise' : it.tipo === 'futbol' ? 'ball' : it.tipo === 'evento' ? 'note' : it.tipo === 'teatro' ? 'mask' : it.tipo === 'boliche' ? 'glass' : 'plane';
     var ink = ICON_INK[it.tipo] || ICON_INK.D;
     return '<svg viewBox="0 0 24 24" fill="' + ink + '" stroke="' + ink + '" stroke-width="0" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + '</svg>';
   }
@@ -253,7 +255,56 @@
       .then(function (j) { state.otros = j.items || []; state.otrosFuentes = j.fuentes || {}; state.otrosGen = j.generado_en; render(); if (state.panel) drawPanel(); })
       .catch(function () { /* sin otros no es grave: la columna queda vacía */ });
   }
-  function allItems() { return ((state.data && state.data.items) || []).concat(state.otros || []); }
+  // Teatros y boliches: no hay una cartelera que se pueda leer bien, así que van horarios
+  // típicos por día de la semana (regla fija, aproximada). 0 = domingo.
+  // [tipo, sitio, lat, lon, día de la función, hora inicio, min hasta que sale la gente, gente, título]
+  var FIXED_OTROS = [
+    ['teatro', 'Teatros de Corrientes', -34.6037, -58.3816, 3, '20:00', 120, 1500, 'Funciones de la noche'],
+    ['teatro', 'Teatros de Corrientes', -34.6037, -58.3816, 4, '20:00', 120, 1500, 'Funciones de la noche'],
+    ['teatro', 'Teatros de Corrientes', -34.6037, -58.3816, 5, '21:00', 120, 2000, 'Funciones de la noche'],
+    ['teatro', 'Teatros de Corrientes', -34.6037, -58.3816, 6, '20:00', 120, 2000, 'Primera función'],
+    ['teatro', 'Teatros de Corrientes', -34.6037, -58.3816, 6, '22:30', 105, 1200, 'Segunda función'],
+    ['teatro', 'Teatros de Corrientes', -34.6037, -58.3816, 0, '19:00', 120, 1500, 'Funciones del domingo'],
+    // Boliches: la noche del día N sale a la madrugada del día N+1 (inicio 01:00, salida 5:00 y 6:00).
+    ['boliche', 'Boliches de Palermo', -34.5830, -58.4300, 4, '25:00', 240, 700, 'Cierre (1ª ola)'],
+    ['boliche', 'Boliches de Palermo', -34.5830, -58.4300, 5, '25:00', 240, 900, 'Cierre (1ª ola)'],
+    ['boliche', 'Boliches de Palermo', -34.5830, -58.4300, 5, '25:00', 300, 700, 'Cierre (2ª ola)'],
+    ['boliche', 'Boliches de Palermo', -34.5830, -58.4300, 6, '25:00', 240, 900, 'Cierre (1ª ola)'],
+    ['boliche', 'Boliches de Palermo', -34.5830, -58.4300, 6, '25:00', 300, 700, 'Cierre (2ª ola)'],
+    ['boliche', 'Boliches de Costanera', -34.5560, -58.4030, 5, '25:00', 255, 1200, 'Cierre (1ª ola)'],
+    ['boliche', 'Boliches de Costanera', -34.5560, -58.4030, 5, '25:00', 315, 900, 'Cierre (2ª ola)'],
+    ['boliche', 'Boliches de Costanera', -34.5560, -58.4030, 6, '25:00', 255, 1500, 'Cierre (1ª ola)'],
+    ['boliche', 'Boliches de Costanera', -34.5560, -58.4030, 6, '25:00', 315, 1000, 'Cierre (2ª ola)']
+  ];
+  var FIXED_SHARE = { teatro: 0.3, boliche: 0.5 };  // parte que busca auto (suposición)
+  function isoBA(ms) { // hora de Buenos Aires (UTC-3, sin horario de verano)
+    var d = new Date(ms - 3 * 3600000), z = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getUTCFullYear() + '-' + z(d.getUTCMonth() + 1) + '-' + z(d.getUTCDate()) + 'T' + z(d.getUTCHours()) + ':' + z(d.getUTCMinutes()) + '-03:00';
+  }
+  function fixedOtros() {
+    var now = Date.now(), out = [];
+    var ba = new Date(now - 3 * 3600000);
+    var day0 = Date.UTC(ba.getUTCFullYear(), ba.getUTCMonth(), ba.getUTCDate()) + 3 * 3600000; // 00:00 en BA, en ms
+    for (var k = -1; k <= 2; k++) {
+      var base = day0 + k * 86400000, dow = new Date(base - 3 * 3600000).getUTCDay();
+      FIXED_OTROS.forEach(function (f) {
+        if (f[4] !== dow) return;
+        var hm = f[5].split(':'), start = base + (+hm[0] * 60 + +hm[1]) * 60000, out_ = start + f[6] * 60000;
+        // No sale todo junto ni todos buscan auto (subte, colectivo, caminan, los pasan a buscar):
+        // se cuenta solo la parte que busca auto y se reparte en tandas de ~10 min.
+        var share = FIXED_SHARE[f[0]], waves = f[0] === 'teatro' ? [-10, 0, 10] : [-10, 10];
+        waves.forEach(function (w) {
+          var t = out_ + w * 60000;
+          if (t < now - 60 * 60000 || t > now + 48 * 3600000) return;
+          out.push({ lugar: 'OTR', tipo: f[0], sitio: f[1], lat: f[2], lon: f[3], titulo: f[8], inicio: isoBA(start),
+            salida_gente: isoBA(t), pasajeros_est: Math.round(f[7] * share / waves.length), gente_total: f[7],
+            fuente: 'Horario típico (regla fija, aprox.)' });
+        });
+      });
+    }
+    return out;
+  }
+  function allItems() { return ((state.data && state.data.items) || []).concat(state.otros || [], fixedOtros()); }
   function load() {
     loadOtros();
     fetch(DATA_URL + '?t=' + Date.now(), { cache: 'no-store' })
@@ -448,7 +499,7 @@
     PLACES.forEach(function (pl) {
       var tr = pl.multi ? null : travelMin(pos, pl);
       var h = el('button', 'head'); h.type = 'button';
-      h.addEventListener('click', function () { openPanel(pl.id, 0, SPAN_MIN); });
+      h.addEventListener('click', function () { openPanel(pl.id, 0, pl.multi ? 48 * 60 : SPAN_MIN); });
       var n = el('div', 'n'); n.textContent = pl.name; if (pl.name.length > 9) { n.style.fontSize = '10.5px'; n.style.letterSpacing = '-.4px'; }
       var s = el('div', 't'); s.textContent = pl.multi ? 'ver ' : 'a ' + tr + ' min ';
       var go = el('span', 'go'); go.textContent = '›'; s.appendChild(go);
@@ -457,8 +508,8 @@
       var col = el('div', 'col');
       col.setAttribute('role', 'button'); col.tabIndex = 0;
       col.setAttribute('aria-label', 'Ver arribos de ' + pl.name);
-      col.addEventListener('click', function () { openPanel(pl.id, 0, SPAN_MIN); });
-      col.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(pl.id, 0, SPAN_MIN); } });
+      col.addEventListener('click', function () { openPanel(pl.id, 0, pl.multi ? 48 * 60 : SPAN_MIN); });
+      col.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel(pl.id, 0, pl.multi ? 48 * 60 : SPAN_MIN); } });
       var arr = items.filter(function (it) { return it.lugar === pl.id && it.salida_gente; })
         .map(function (it) {
           var m = (new Date(it.salida_gente) - now) / 60000;
@@ -579,6 +630,7 @@
       ['Cruceros', 'CruiseMapper (calendario del puerto)', otro('crucero', 'escalas')],
       ['Fútbol', 'ESPN (Liga, Copa Argentina, Libertadores, Sudamericana)', otro('futbol', 'partidos')],
       ['Recitales y shows', 'Songkick (agenda de Buenos Aires)', otro('evento', 'shows')],
+      ['Teatros y boliches', 'Horarios típicos por día de la semana, cargados a mano (no es la cartelera real)', ['ok', 'regla fija, no se consulta']],
       ['Clima', 'Open-Meteo', wx ? ['ok', 'andando'] : ['idle', 'se consulta al abrir un lugar']]
     ];
   }
@@ -731,6 +783,14 @@
       [['Sale todo el público junto al terminar: ', 0], ['pará en una calle lateral, lejos del embudo de la puerta.', 1]],
       [['La hora es estimada (~2 h y media desde que empieza). Si hay soporte o bis, puede estirarse.', 0]],
       [['Gente con ganas de charlar del show; tené cargador de celular a mano, muchos salen sin batería.', 0]]];
+    if (r.tipo === 'teatro') return [
+      [['Salen varias salas casi juntas sobre Corrientes: ', 0], ['esperá en una transversal (Talcahuano, Uruguay, Paraná), no sobre la avenida.', 1]],
+      [['Horario típico, no la cartelera de hoy. En enero y febrero hay menos funciones (muchas obras se van a Mar del Plata).', 0]],
+      [['Mucha gente grande y parejas que van a cenar: preguntá si van a algún restaurante de la zona.', 0]]];
+    if (r.tipo === 'boliche') return [
+      [['Salida de boliche: mucha demanda y tarifa dinámica alta. ', 0], ['Pará a 2 o 3 cuadras para que no te cancelen por el embudo.', 1]],
+      [['Horario típico (cierran entre 5 y 6:30). Si es fin de semana largo, se estira.', 0]],
+      [['Gente joven y a veces pasada de copas: llevá bolsas por las dudas y no discutas.', 0]]];
     if (r.tipo === 'crucero') return [
       [['Turistas extranjeros (inglés, portugués): ', 0], ['"Hi! Where are we going?"', 1]],
       [['Bajan por tandas durante unas 3 horas. Muchos van a Caminito, San Telmo, Recoleta o directo a Ezeiza/Aeroparque.', 0]],
@@ -764,6 +824,14 @@
     return tips.slice(0, 4);
   }
 
+  // "mañana" / "mié" si no es hoy (la madrugada cuenta como la noche anterior hasta las 6).
+  function dayLabel(d, now) {
+    var k = function (x) { var y = new Date(x.getTime() - 6 * 3600000); return y.getFullYear() * 400 + y.getMonth() * 32 + y.getDate(); };
+    var dk = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+    if (k(d) === k(now) || dk === 0 && d.getHours() < 6) return '';
+    if (dk === 1) return 'mañana';
+    return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()];
+  }
   function drawPanel() {
     var P = state.panel; if (!P) return;
     var pl = PLACES.filter(function (x) { return x.id === P.id; })[0];
@@ -790,10 +858,12 @@
 
     document.getElementById('pName').textContent = P.site ? String(P.site).split(' (')[0] : pl.name;
     var here = temp('BA');
-    var trTxt = multi ? (P.site && rows[0] && rows[0].tr ? 'a ' + rows[0].tr + ' min' : 'cruceros, partidos y shows') : 'a ' + (state.travel[P.id] || '?') + ' min';
+    var trTxt = multi ? (P.site && rows[0] && rows[0].tr ? 'a ' + rows[0].tr + ' min' : 'cruceros, partidos, shows, teatros y boliches') : 'a ' + (state.travel[P.id] || '?') + ' min';
     document.getElementById('pWhere').textContent = here !== null ? 'Acá hace ' + here + '°.' : '';
     var a = new Date(now.getTime() + P.start * 60000), z = new Date(now.getTime() + P.end * 60000);
-    document.getElementById('pRange').textContent = rows.length
+    document.getElementById('pRange').textContent = P.end - P.start > 600
+      ? (rows.length ? 'Próximas 48 h (' + rows.length + '), para anticiparte. La hora es cuando la gente sale.' : 'No hay nada en las próximas 48 h.')
+      : rows.length
       ? 'Arribos de ' + hhmm(a) + ' a ' + hhmm(z) + ' (' + rows.length + '). La hora es cuando la gente sale por la puerta.'
       : 'No hay arribos de ' + hhmm(a) + ' a ' + hhmm(z) + '.';
 
@@ -823,6 +893,8 @@
       var row = el('details', 'row');
       var sum = el('summary');
       var h = el('div', 'h'); var hb = el('b'); hb.textContent = hhmm(new Date(r.salida_gente)); h.appendChild(hb);
+      var dl = dayLabel(new Date(r.salida_gente), now);
+      if (dl) { var dd = el('div', 's'); dd.textContent = dl; h.appendChild(dd); }
       var m = el('div', 'm');
       var o = el('div', 'o');
       if (r.cc) { var fl = el('span', 'flag'); fl.textContent = flagOf(r.cc); fl.setAttribute('aria-hidden', 'true'); o.appendChild(fl); }
@@ -848,7 +920,7 @@
        ['Dónde', r.sitio || '?'],
        [r.tipo === 'crucero' ? 'Amarra' : 'Empieza', r.inicio ? hhmm(new Date(r.inicio)) : '?'],
        ['Salen a buscar un Uber', '~' + hhmm(new Date(r.salida_gente)) + ' (estimado)'],
-       ['Gente', r.tipo === 'crucero' ? '~' + r.people + ' en esta tanda' : 'mucha' + cap],
+       ['Gente', r.tipo === 'crucero' ? '~' + r.people + ' en esta tanda' : (r.tipo === 'teatro' || r.tipo === 'boliche') ? '~' + r.people + ' buscan auto en esta tanda (salen ~' + r.gente_total + ' en total; ~' + Math.round(FIXED_SHARE[r.tipo] * 100) + '% busca auto, aprox.)' : 'mucha' + cap],
        ['Te queda', r.tr ? 'a ~' + r.tr + ' min' : '?'],
        ['Fuente', r.fuente || '?']
       ] : [r.tipo === 'barco' ? ['Empresa', P.id === 'CEX' ? 'Colonia Express' : 'Buquebus'] : ['Vuelo', r.vuelo || '?'],
