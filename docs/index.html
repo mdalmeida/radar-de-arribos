@@ -755,8 +755,7 @@
        ['Tipo', r.tipo === 'I' ? 'internacional' : r.tipo === 'barco' ? 'barco' : 'cabotaje'],
        ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
        [r.tipo === 'barco' ? 'Llega' : 'Aterriza', r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?'],
-       ['Salen a buscar un Uber', '~' + hhmm(new Date(r.salida_gente)) + (r.hora_estimada
-         ? ' (' + (r.tipo === 'barco' ? 'llega' : 'aterriza') + ' + ~' + Math.round((new Date(r.salida_gente) - new Date(r.hora_estimada)) / 60000) + ' min, aprox.)' : '')],
+       ['Salen a buscar un Uber', '~' + hhmm(new Date(r.salida_gente)) + ' (' + (r.tipo === 'barco' ? 'amarra + ~25 min' : r.tipo === 'I' ? 'aterriza + ~45 min por migraciones' : 'aterriza + ~20 min') + ', aprox.)'],
        ['Clima', (t !== null ? 'allá ' + t + '°' : 'allá ?') + (here !== null ? ' · acá ' + here + '°' : '')],
        ['Programado', r.hora_programada ? hhmm(new Date(r.hora_programada)) : '?'],
        ['Idioma', r.info ? lang : '?'],
