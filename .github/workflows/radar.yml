@@ -46,6 +46,20 @@ jobs:
         run: |
           if [ -f otros.py ]; then mkdir -p public && python3 otros.py; fi
 
+      # Lluvia por empezar, paros anunciados y cortes de subte (script aparte; si falla no frena el radar).
+      - name: Alertas (lluvia, paros, subte)
+        if: github.event.inputs.prueba != 'true'
+        continue-on-error: true
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          SUBTE_CLIENT_ID: ${{ secrets.SUBTE_CLIENT_ID }}
+          SUBTE_CLIENT_SECRET: ${{ secrets.SUBTE_CLIENT_SECRET }}
+          OTROS_FILE: public/otros.json
+          ALERTAS_FILE: public/alertas.json
+        run: |
+          mkdir -p public state
+          python3 alertas.py
+
       # Publica arribos.json en la rama "datos" (un solo commit, se pisa cada vez)
       # para la vista web: raw.githubusercontent.com/mdalmeida/radar-de-arribos/datos/arribos.json
       - name: Publicar arribos.json
