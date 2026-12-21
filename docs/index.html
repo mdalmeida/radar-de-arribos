@@ -99,6 +99,11 @@
   .srcs > div { display:flex; gap:8px; align-items:flex-start; }
   .srcs b { color:var(--fg); font-weight:600; display:block; font-size:13px; }
   .led { width:9px; height:9px; border-radius:50%; flex:none; margin-top:4px; }
+  #reco { display:flex; align-items:center; gap:6px; width:100%; text-align:left; cursor:pointer; font:inherit; font-size:13px;
+    color:#DBEAFE; background:#1E3A8A; border:1px solid #2F4FB0; border-radius:10px; padding:8px 10px; min-height:40px; }
+  #recoBig { font-weight:700; color:#fff; white-space:nowrap; }
+  #recoSmall { color:#BFDBFE; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  #recoMore { margin-left:auto; color:#fff; font-size:16px; }
   .fine { font-size:11px; color:var(--muted); line-height:1.4; }
   #detail { min-height:20px; font-size:13px; color:#C9CED8; }
   .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center;
@@ -125,11 +130,11 @@
     <button type="button" id="dataRetry" style="align-self:flex-start;margin-top:4px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:#262B34;color:var(--fg);font:inherit;font-size:13px;cursor:pointer">Reintentar ahora</button>
   </div>
 
-  <button class="card" id="reco" type="button">
-    <span class="kicker">Mejor jugada ahora</span>
-    <span class="big" id="recoBig">Calculando…</span>
-    <span class="small" id="recoSmall"></span>
-    <span class="more" id="recoMore" hidden>Ver vuelos y datos para los pasajeros ›</span>
+  <button id="reco" type="button" aria-label="Sugerencia: ver el mejor lugar">
+    <span aria-hidden="true">👉</span>
+    <span id="recoBig">Calculando…</span>
+    <span id="recoSmall"></span>
+    <span id="recoMore" hidden aria-hidden="true">›</span>
   </button>
 
   <div class="heads" id="heads"></div>
@@ -427,9 +432,9 @@
     // ejes
     var ticks = [{ m: 0, label: 'Ahora', now: true }];
     var first = new Date(now); first.setSeconds(0, 0);
-    var mm = first.getMinutes(); var add = 30 - (mm % 30);
-    for (var t = add - 60; t < SPAN_MIN; t += 30) {
-      if (t < -PAST_MIN || Math.abs(t) < 12) continue;
+    var mm = first.getMinutes(); var add = 15 - (mm % 15);
+    for (var t = add - 45; t < SPAN_MIN; t += 15) {
+      if (t < -PAST_MIN || Math.abs(t) < 7) continue;
       ticks.push({ m: t, label: hhmm(new Date(now.getTime() + t * 60000)) });
     }
     ticks.forEach(function (tk) {
@@ -535,12 +540,12 @@
     var big = document.getElementById('recoBig'), small = document.getElementById('recoSmall');
     if (best) {
       var a = new Date(now.getTime() + best.start * 60000), z = new Date(a.getTime() + WINDOW_MIN * 60000);
-      big.textContent = (best.site || best.pl.name) + ', ' + hhmm(a) + ' a ' + hhmm(z);
-      small.textContent = 'Llegan a la puerta ~' + Math.round(best.sum / 10) * 10 + ' personas en ese horario. Llegás en ~' + best.tr + ' min.';
+      big.textContent = String(best.site || best.pl.name).split(' (')[0] + ' ' + hhmm(a) + '–' + hhmm(z);
+      small.textContent = '· ~' + Math.round(best.sum / 10) * 10 + ' personas';
       state.best = best;
       document.getElementById('recoMore').hidden = false;
     } else {
-      big.textContent = items.length ? 'Nada fuerte en las próximas 3 horas' : '—';
+      big.textContent = items.length ? 'Nada fuerte en las próximas 3 horas' : 'Cargando…';
       small.textContent = '';
       state.best = null;
       document.getElementById('recoMore').hidden = true;
