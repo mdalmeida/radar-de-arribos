@@ -762,7 +762,10 @@
        ['Viaje', r.info ? '~' + String(r.info.o[3]).replace('.', ',') + ' h' : '?'],
        r.tipo === 'barco' ? ['Barco', P.id === 'CEX' ? 'ferry rápido (~400 lugares)' : 'ferry (~900 lugares)'] :
        ['Avión', r.cuerpo === 'WB' ? 'grande (2 pasillos)' : r.cuerpo === 'NB' ? 'mediano' : '?']
-      ].concat(r.cc ? [['País', flagOf(r.cc) + ' ' + (COUNTRY_NAME[r.cc] || r.cc)]] : [])).forEach(function (f) {
+      ].concat(r.cc ? [['País', flagOf(r.cc) + ' ' + (COUNTRY_NAME[r.cc] || r.cc)]] : [])).filter(function (f) {
+        // Barcos: detalle corto, sin datos repetidos.
+        return r.tipo !== 'barco' || ['Empresa', 'Viene de', 'Gente', 'Llega', 'Salen a buscar un Uber', 'Clima'].indexOf(f[0]) >= 0;
+      }).forEach(function (f) {
         var d = el('div'); var bb = el('b'); bb.textContent = f[1]; d.appendChild(document.createTextNode(f[0])); d.appendChild(bb); facts.appendChild(d);
       });
       row.appendChild(facts);
