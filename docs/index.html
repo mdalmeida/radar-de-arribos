@@ -751,7 +751,7 @@
        ['Gente', r.tipo === 'crucero' ? '~' + r.people + ' en esta tanda' : 'mucha' + cap],
        ['Te queda', r.tr ? 'a ~' + r.tr + ' min' : '?'],
        ['Fuente', r.fuente || '?']
-      ] : [['Vuelo', r.vuelo || (r.tipo === 'barco' ? 'barco' : '?')],
+      ] : [r.tipo === 'barco' ? ['Empresa', P.id === 'CEX' ? 'Colonia Express' : 'Buquebus'] : ['Vuelo', r.vuelo || '?'],
        ['Tipo', r.tipo === 'I' ? 'internacional' : r.tipo === 'barco' ? 'barco' : 'cabotaje'],
        ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
        [r.tipo === 'barco' ? 'Llega' : 'Aterriza', r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?'],
@@ -760,7 +760,8 @@
        ['Programado', r.hora_programada ? hhmm(new Date(r.hora_programada)) : '?'],
        ['Idioma', r.info ? lang : '?'],
        ['Viaje', r.info ? '~' + String(r.info.o[3]).replace('.', ',') + ' h' : '?'],
-       ['Avión', r.tipo === 'barco' ? 'barco' : r.cuerpo === 'WB' ? 'grande (2 pasillos)' : r.cuerpo === 'NB' ? 'mediano' : '?']
+       r.tipo === 'barco' ? ['Barco', P.id === 'CEX' ? 'ferry rápido (~400 lugares)' : 'ferry (~900 lugares)'] :
+       ['Avión', r.cuerpo === 'WB' ? 'grande (2 pasillos)' : r.cuerpo === 'NB' ? 'mediano' : '?']
       ].concat(r.cc ? [['País', flagOf(r.cc) + ' ' + (COUNTRY_NAME[r.cc] || r.cc)]] : [])).forEach(function (f) {
         var d = el('div'); var bb = el('b'); bb.textContent = f[1]; d.appendChild(document.createTextNode(f[0])); d.appendChild(bb); facts.appendChild(d);
       });
