@@ -107,7 +107,15 @@
   #recoBig { font-weight:700; color:#fff; white-space:nowrap; }
   #recoSmall { color:#BFDBFE; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
   #recoMore { margin-left:auto; color:#fff; font-size:16px; }
-  #alertas { display:flex; flex-direction:column; gap:6px; border-color:#7C2D12; background:#1F1410; }
+  #alertas { border-color:#7C2D12; background:#1F1410; padding:0; }
+  #alertas > summary { list-style:none; display:flex; align-items:center; gap:8px; padding:10px 14px; min-height:44px; cursor:pointer; font-size:14px; }
+  #alertas > summary::-webkit-details-marker { display:none; }
+  #alertas .chev { color:#FDBA74; transition:transform .15s; flex:none; display:flex; }
+  #alertas[open] .chev { transform:rotate(90deg); }
+  #alertas .alT { font-weight:700; color:#fff; }
+  #alSum { margin-left:auto; color:#FDBA74; white-space:nowrap; font-size:13px; }
+  #alList { display:flex; flex-direction:column; gap:6px; padding:0 14px 12px; }
+  @media (prefers-reduced-motion: reduce) { #alertas .chev { transition:none; } }
   #alertas .al { display:flex; gap:8px; font-size:13px; line-height:1.4; color:#F3E8E2; }
   #alertas .al.off { color:var(--muted); }
   #alertas .al a { color:#FDBA74; }
@@ -133,7 +141,7 @@
     <button type="button" id="gpsRetry" style="align-self:flex-start;margin-top:4px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:#262B34;color:var(--fg);font:inherit;font-size:13px;cursor:pointer">Reintentar ubicación</button>
   </div>
 
-  <div class="card" id="alertas" hidden aria-live="polite"></div>
+  <details class="card" id="alertas" hidden><summary><span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span><span class="alT">Anuncios para el día de hoy</span><span id="alSum"></span></summary><div id="alList" aria-live="polite"></div></details>
 
   <button id="reco" type="button" aria-label="Sugerencia: ver el mejor lugar">
     <span aria-hidden="true">👉</span>
@@ -271,7 +279,7 @@
       .catch(function () { /* sin alertas no es grave */ });
   }
   function drawAlertas() {
-    var box = document.getElementById('alertas'), A = state.alertas;
+    var card = document.getElementById('alertas'), box = document.getElementById('alList'), A = state.alertas;
     box.innerHTML = '';
     var rows = [];
     var add = function (ic, text, link, off) {
@@ -298,7 +306,10 @@
       if (!s.largo_plazo) add('🚇', (s.lineas.length && !/^l[ií]nea/i.test(s.texto) ? 'Línea ' + s.lineas.join(', ') + ': ' : '') + s.texto);
     });
     rows.forEach(function (r) { box.appendChild(r); });
-    box.hidden = !rows.length;
+    var ics = [];
+    rows.forEach(function (r) { var ic = r.firstChild.textContent; if (ics.indexOf(ic) < 0) ics.push(ic); });
+    document.getElementById('alSum').textContent = ics.join(' ') + ' ' + rows.length;
+    card.hidden = !rows.length;
   }
   // Teatros y boliches: no hay una cartelera que se pueda leer bien, así que van horarios
   // típicos por día de la semana (regla fija, aproximada). 0 = domingo.
