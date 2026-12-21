@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Alertas de calle: lluvia por empezar, paros anunciados y cortes de subte.
+"""Alertas de calle: lluvia por empezar, paros y cortes de calles anunciados.
 
 La idea es avisar los momentos en que mucha gente se queda sin transporte
 y sale a buscar un auto. Manda los avisos por ntfy (como radar.py) y escribe
@@ -11,8 +11,6 @@ Fuentes (gratis):
     ninguna fuente oficial de paros: el aviso lleva el link a la nota.
   - Cortes de calles: titulares de Google News (marchas, obras, eventos que
     cierran calles en la Ciudad), con link a la nota.
-  - Subte: API de Transporte de la Ciudad (alertas del subte). Necesita
-    clave gratis: SUBTE_CLIENT_ID y SUBTE_CLIENT_SECRET. Sin clave, se saltea.
 
 Variables de entorno:
   NTFY_TOPIC, NTFY_SERVER, DRY_RUN=1  igual que radar.py
@@ -20,7 +18,7 @@ Variables de entorno:
   OTROS_FILE     eventos ya generados por otros.py (por defecto public/otros.json)
   STATE_FILE     estado (por defecto state/alertas.json)
   NOW            para pruebas, ej. 2026-12-20T18:10
-  FIXTURES       carpeta con lluvia.json / paros.xml / subte.json para pruebas
+  FIXTURES       carpeta con lluvia.json / paros.xml / cortes.xml para pruebas
 """
 import html
 import json
@@ -76,9 +74,6 @@ CORTES_LUGARES = ("9 de julio", "plaza de mayo", "congreso", "obelisco", "avenid
 # Titulares de cortes que no son de calles de acá.
 CORTES_EXCLUIR = ("corte de luz", "cortes de luz", "corte de agua", "cortes de agua", "rosario", "cordoba", "mendoza", "mar del plata")
 
-SUBTE_URL = "https://apitransporte.buenosaires.gob.ar/subtes/serviceAlerts?json=1&client_id={id}&client_secret={secret}"
-# Alertas del subte que son de largo plazo (obras, estaciones cerradas por meses): no se avisan.
-SUBTE_IGNORAR = ("obra", "renovacion", "remodelacion", "ascensor", "escalera")
 
 
 def log(*a):
@@ -306,66 +301,6 @@ def check_cortes(now, st, ntfy, out):
     ntfy.send("Cortes de calles anunciados", "\n".join(lineas), 3, ["construction"], nuevos[0]["link"])
 
 
-# ------------------------------------------------------------------ subte
-def _txt(obj, *keys):
-    """Texto de un TranslatedString de GTFS-RT, con nombres snake o camel."""
-    for k in keys:
-        v = obj.get(k)
-        if isinstance(v, dict):
-            tr = v.get("translation") or v.get("Translation") or []
-            for t in tr:
-                if (t.get("language") or "es").lower().startswith("es") and t.get("text"):
-                    return t["text"].strip()
-            if tr and tr[0].get("text"):
-                return tr[0]["text"].strip()
-        elif isinstance(v, str) and v.strip():
-            return v.strip()
-    return ""
-
-
-def check_subte(now, st, ntfy, out):
-    cid = os.environ.get("SUBTE_CLIENT_ID", "").strip()
-    sec = os.environ.get("SUBTE_CLIENT_SECRET", "").strip()
-    if not (cid and sec) and not os.environ.get("FIXTURES"):
-        out["subte"] = None  # sin clave: la página lo muestra como "falta la clave"
-        return False
-    j = json.loads(get(SUBTE_URL.format(id=cid, secret=sec), "subte.json"))
-    entidades = j.get("entity") or j.get("Entity") or []
-    activas = []
-    for e in entidades:
-        a = e.get("alert") or e.get("Alert") or {}
-        texto = _txt(a, "description_text", "descriptionText", "header_text", "headerText")
-        if not texto:
-            continue
-        lineas = []
-        for ie in a.get("informed_entity") or a.get("informedEntity") or []:
-            r = ie.get("route_id") or ie.get("routeId") or ""
-            m = re.search(r"Linea\s*([A-HP])", r, re.I) or re.search(r"^([A-HP])\b", r)
-            if m and m.group(1).upper() not in lineas:
-                lineas.append(m.group(1).upper())
-        activas.append({"id": str(e.get("id") or e.get("Id") or texto[:60]), "lineas": lineas, "texto": texto,
-                        "largo_plazo": any(p in sin_tildes(texto) for p in SUBTE_IGNORAR)})
-    out["subte"] = activas
-
-    vistas = st.setdefault("subte_vistas", {})
-    nuevas = [a for a in activas if a["id"] not in vistas and not a["largo_plazo"]]
-    for a in activas:
-        vistas.setdefault(a["id"], now.timestamp())
-    for k in list(vistas):
-        if now.timestamp() - vistas[k] > 3 * 86400 and k not in {a["id"] for a in activas}:
-            del vistas[k]
-    if not nuevas or not st.get("subte_iniciado"):
-        st["subte_iniciado"] = True  # la primera vez solo aprende lo que ya estaba
-        return True
-    for a in nuevas:
-        lin = "Línea " + ", ".join(a["lineas"]) if a["lineas"] else "Subte"
-        if sin_tildes(a["texto"]).startswith("linea"):
-            lin = "Subte"
-        ntfy.send(f"{lin}: problema en el servicio",
-                  f"{a['texto']}\nGente varada en las estaciones: puede haber viajes cerca.", 4, ["metro"])
-    return True
-
-
 # -------------------------------------------------------------------- main
 def main():
     ntfy = Notifier()
@@ -378,11 +313,11 @@ def main():
             st = json.load(f)
     except (OSError, ValueError):
         st = {}
-    out = {"generado_en": iso(now), "lluvia": None, "paros": [], "cortes": [], "subte": None, "fuentes": {}}
-    for nombre, fn in (("lluvia", check_lluvia), ("paros", check_paros), ("cortes", check_cortes), ("subte", check_subte)):
+    out = {"generado_en": iso(now), "lluvia": None, "paros": [], "cortes": [], "fuentes": {}}
+    for nombre, fn in (("lluvia", check_lluvia), ("paros", check_paros), ("cortes", check_cortes)):
         try:
-            r = fn(now, st, ntfy, out)
-            out["fuentes"][nombre] = {"ok": r is not False, "leido": iso(now), "sin_clave": r is False}
+            fn(now, st, ntfy, out)
+            out["fuentes"][nombre] = {"ok": True, "leido": iso(now)}
         except Exception as e:  # noqa: BLE001  una fuente rota no frena a las otras
             log(f"ERROR {nombre}: {e!r}")
             out["fuentes"][nombre] = {"ok": False, "error": str(e)[:200]}

@@ -271,7 +271,7 @@
       .then(function (j) { state.otros = j.items || []; state.otrosFuentes = j.fuentes || {}; state.otrosGen = j.generado_en; render(); if (state.panel) drawPanel(); })
       .catch(function () { /* sin otros no es grave: la columna queda vacía */ });
   }
-  // ---------- Alertas de calle: lluvia, paros anunciados, cortes de subte
+  // ---------- Alertas de calle: lluvia, paros y cortes de calles anunciados
   function loadAlertas() {
     fetch(ALERTAS_URL + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -302,9 +302,6 @@
       else add('🚨', 'Posible paro de ' + p.nombre + ': ' + p.titulo + '. Si se confirma, conviene salir más temprano.', p.link);
     });
     if (A) (A.cortes || []).forEach(function (c) { add('🚧', c.titulo + '.', c.link); });
-    if (fresh && A.subte) A.subte.forEach(function (s) {
-      if (!s.largo_plazo) add('🚇', (s.lineas.length && !/^l[ií]nea/i.test(s.texto) ? 'Línea ' + s.lineas.join(', ') + ': ' : '') + s.texto);
-    });
     rows.forEach(function (r) { box.appendChild(r); });
     var ics = [];
     rows.forEach(function (r) { var ic = r.firstChild.textContent; if (ics.indexOf(ic) < 0) ics.push(ic); });
@@ -683,7 +680,6 @@
     var alerta = function (k) {
       var f = AF[k];
       if (!f) return ['idle', 'sin datos todavía'];
-      if (f.sin_clave) return ['idle', 'falta cargar la clave'];
       return f.ok ? ['ok', 'andando · leído ' + ago(new Date(f.leido))] : ['bad', 'no respondió en la última lectura'];
     };
     var wx = Object.keys(state.wx).filter(function (k) { return typeof state.wx[k].t === 'number'; }).length;
@@ -698,8 +694,7 @@
       ['Clima', 'Open-Meteo', wx ? ['ok', 'andando'] : ['idle', 'se consulta al abrir un lugar']],
       ['Lluvia por empezar', 'Open-Meteo (pronóstico cada 15 min)', alerta('lluvia')],
       ['Paros anunciados', 'Titulares de Google News (no hay fuente oficial)', alerta('paros')],
-      ['Cortes de calles anunciados', 'Titulares de Google News (marchas, obras, eventos)', alerta('cortes')],
-      ['Cortes de subte', 'API de Transporte de la Ciudad', alerta('subte')]
+      ['Cortes de calles anunciados', 'Titulares de Google News (marchas, obras, eventos)', alerta('cortes')]
     ];
   }
   var LED = { ok: '#22C55E', warn: '#FACC15', bad: '#EF4444', idle: '#6B7280' };
