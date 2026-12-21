@@ -85,6 +85,14 @@
   @media (prefers-reduced-motion: reduce) { details.row .chev { transition:none; } }
   .badge { font-size:11px; border-radius:6px; padding:3px 6px; flex:none; color:var(--muted); border:1px solid var(--border); }
   .badge.late { color:#121418; background:#FBBF24; border-color:#FBBF24; font-weight:600; }
+  details.src { background:var(--card); border:1px solid var(--border); border-radius:12px; font-size:12px; color:var(--muted); }
+  details.src > summary { list-style:none; cursor:pointer; padding:10px 12px; min-height:44px; display:flex; align-items:center; gap:8px; }
+  details.src > summary::-webkit-details-marker { display:none; }
+  details.src[open] .chev { transform:rotate(90deg); }
+  .srcs { padding:0 12px 10px; display:flex; flex-direction:column; gap:8px; }
+  .srcs > div { display:flex; gap:8px; align-items:flex-start; }
+  .srcs b { color:var(--fg); font-weight:600; display:block; font-size:13px; }
+  .led { width:9px; height:9px; border-radius:50%; flex:none; margin-top:4px; }
   .fine { font-size:11px; color:var(--muted); line-height:1.4; }
   #detail { min-height:20px; font-size:13px; color:#C9CED8; }
   .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center;
@@ -137,6 +145,7 @@
     <span><i class="sw" style="border-radius:2px;width:14px;background:repeating-linear-gradient(135deg,#2A2E36 0 3px,#1A1D23 3px 6px)"></i>No llegás a tiempo</span>
   </div>
   <div id="detail">Tocá una columna para ver sus arribos de las próximas 3 horas.</div>
+  <details class="src"><summary><span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>Fuentes de información <span class="srcsum" style="margin-left:auto"></span></summary><div class="srcs"></div></details>
 </div>
 
 <div id="panel" hidden>
@@ -157,8 +166,8 @@
     </div>
     <div class="small" id="pRange" style="color:var(--muted)"></div>
     <div id="pList" style="display:flex;flex-direction:column;gap:8px"></div>
-    <div class="fine">Tocá un arribo para ver los datos y qué tener en cuenta con esos pasajeros.</div>
-    <div class="fine">Uber te asigna el pasajero al azar: estos datos son de la tanda, no de tu pasajero. Clima: Open-Meteo.</div>
+    <div class="fine">Uber te asigna el pasajero al azar: estos datos son de la tanda, no de tu pasajero.</div>
+    <details class="src"><summary><span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>Fuentes de información <span class="srcsum" style="margin-left:auto"></span></summary><div class="srcs"></div></details>
   </div>
 </div>
 
@@ -229,7 +238,7 @@
   function loadOtros() {
     fetch(OTROS_URL + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (j) { state.otros = j.items || []; render(); if (state.panel) drawPanel(); })
+      .then(function (j) { state.otros = j.items || []; state.otrosFuentes = j.fuentes || {}; state.otrosGen = j.generado_en; render(); if (state.panel) drawPanel(); })
       .catch(function () { /* sin otros no es grave: la columna queda vacía */ });
   }
   function allItems() { return ((state.data && state.data.items) || []).concat(state.otros || []); }
@@ -516,6 +525,58 @@
       state.best = null;
       document.getElementById('recoMore').hidden = true;
     }
+    drawSources();
+  }
+
+  // ---------- Fuentes de información: de dónde sale cada dato y si está andando
+  function ago(d) {
+    var m = Math.round((new Date() - d) / 60000);
+    return m < 1 ? 'recién' : m < 60 ? 'hace ' + m + ' min' : 'hace ' + Math.round(m / 60) + ' h';
+  }
+  function sourceList() {
+    var items = (state.data && state.data.items) || [], ot = state.otros || [];
+    var gen = state.data ? new Date(state.data.generado_en) : null;
+    var fresh = gen && (new Date() - gen) < 30 * 60000;
+    var cnt = function (arr, f) { return arr.filter(f).length; };
+    var robot = function (n, what) {
+      if (!gen) return ['bad', 'sin datos: el robot todavía no publicó'];
+      if (!fresh) return ['warn', 'datos viejos (' + ago(gen) + '): el robot no está corriendo'];
+      return n ? ['ok', n + ' ' + (n === 1 ? what.replace(/s$/, '') : what) + ' · ' + ago(gen)] : ['warn', 'sin ' + what + ' en este momento'];
+    };
+    var of = state.otrosFuentes || {};
+    var otro = function (tipo, what) {
+      var n = cnt(ot, function (i) { return i.tipo === tipo; });
+      if (!of[tipo]) return ['bad', state.otrosGen ? 'no respondió en la última lectura' : 'sin datos todavía'];
+      return n ? ['ok', n + ' ' + what + ' en las próximas 48 h · leído ' + ago(new Date(of[tipo]))]
+               : ['ok', 'anda, pero no hay ' + what + ' en las próximas 48 h · leído ' + ago(new Date(of[tipo]))];
+    };
+    var wx = Object.keys(state.wx).filter(function (k) { return typeof state.wx[k].t === 'number'; }).length;
+    return [
+      ['Vuelos de Ezeiza y Aeroparque', 'Aeropuertos Argentina (AA2000)', robot(cnt(items, function (i) { return i.lugar === 'EZE' || i.lugar === 'AEP'; }), 'vuelos')],
+      ['Buquebus', 'buquebus.com (arribos del día)', robot(cnt(items, function (i) { return i.lugar === 'BQB'; }), 'barcos')],
+      ['Colonia Express', 'Horarios oficiales cargados a mano (vigentes hasta 31/05/2027)', ['ok', 'tabla fija, no se consulta']],
+      ['Cruceros', 'CruiseMapper (calendario del puerto)', otro('crucero', 'escalas')],
+      ['Fútbol', 'ESPN (Liga, Copa Argentina, Libertadores, Sudamericana)', otro('futbol', 'partidos')],
+      ['Recitales y shows', 'Songkick (agenda de Buenos Aires)', otro('evento', 'shows')],
+      ['Clima', 'Open-Meteo', wx ? ['ok', 'andando'] : ['idle', 'se consulta al abrir un lugar']]
+    ];
+  }
+  var LED = { ok: '#22C55E', warn: '#FACC15', bad: '#EF4444', idle: '#6B7280' };
+  function drawSources() {
+    var list = sourceList();
+    var nBad = list.filter(function (s) { return s[2][0] === 'warn' || s[2][0] === 'bad'; }).length;
+    Array.prototype.forEach.call(document.querySelectorAll('details.src'), function (box) {
+      box.querySelector('.srcsum').textContent = nBad ? nBad + (nBad === 1 ? ' con problemas' : ' con problemas') : 'todas andando';
+      box.querySelector('.srcsum').style.color = nBad ? '#FACC15' : '#22C55E';
+      var wrap = box.querySelector('.srcs'); wrap.innerHTML = '';
+      list.forEach(function (s) {
+        var row = el('div'); var led = el('i', 'led', 'background:' + LED[s[2][0]]);
+        var t = el('div'); var b = el('b'); b.textContent = s[0];
+        var f = el('div'); f.textContent = s[1];
+        var st = el('div'); st.textContent = s[2][1]; st.style.color = s[2][0] === 'ok' || s[2][0] === 'idle' ? '#C9CED8' : LED[s[2][0]];
+        t.appendChild(b); t.appendChild(f); t.appendChild(st); row.appendChild(led); row.appendChild(t); wrap.appendChild(row);
+      });
+    });
   }
 
   // ---------- "Ir a…": vuelos de la tanda y datos para los pasajeros
@@ -607,6 +668,7 @@
           }
         });
         if (state.panel) drawPanel();
+        drawSources();
       })
       .catch(function () {});
   }
