@@ -175,6 +175,7 @@
     </div>
     <div class="card">
       <div class="kicker">La tanda</div>
+      <div class="big" id="pBest" style="font-size:15px"></div>
       <div class="small" id="pSum"></div>
     </div>
     <div class="small" id="pRange" style="color:var(--muted)"></div>
@@ -448,6 +449,8 @@
     var best = null;
 
     var heatCols = [];
+    var bestBy = {};
+    state.bestBy = bestBy;
     var colW = (chart.clientWidth - 42) / PLACES.length;
     Array.prototype.slice.call(chart.querySelectorAll('canvas.heat')).forEach(function (n) { n.remove(); });
     PLACES.forEach(function (pl) {
@@ -521,9 +524,10 @@
           g.forEach(function (a) { if (a.m >= start && a.m < start + WINDOW_MIN) sum += a.people; });
           // Puntaje: gente por minuto invertido (manejar hasta ahí + esperar).
           var score = sum / (start + WINDOW_MIN);
-          if (sum > 0 && (!best || score > best.score)) {
-            best = { pl: pl, start: start, sum: sum, tr: gtr, score: score, site: pl.multi ? k : null };
-          }
+          var cand = { pl: pl, start: start, sum: sum, tr: gtr, score: score, site: pl.multi ? k : null };
+          if (sum > 0 && (!best || score > best.score)) best = cand;
+          var bk = pl.multi ? 'OTR|' + k : pl.id;
+          if (sum > 0 && (!bestBy[bk] || score > bestBy[bk].score)) bestBy[bk] = cand;
         }
       });
     });
@@ -795,6 +799,19 @@
     document.getElementById('pRange').textContent = rows.length
       ? 'Arribos de ' + hhmm(a) + ' a ' + hhmm(z) + ' (' + rows.length + '). La hora es cuando la gente sale por la puerta.'
       : 'No hay arribos de ' + hhmm(a) + ' a ' + hhmm(z) + '.';
+
+    // Mejor momento para estar ahí (misma cuenta que la sugerencia de la pantalla principal).
+    var bb = state.bestBy && state.bestBy[P.site ? 'OTR|' + P.site : P.id];
+    if (!bb && multi && state.bestBy) Object.keys(state.bestBy).forEach(function (k) {
+      if (k.indexOf('OTR|') === 0 && (!bb || state.bestBy[k].score > bb.score)) bb = state.bestBy[k];
+    });
+    var pb = document.getElementById('pBest');
+    if (bb) {
+      var b0 = new Date(now.getTime() + bb.start * 60000), b1 = new Date(b0.getTime() + WINDOW_MIN * 60000);
+      pb.textContent = 'Llegan a la puerta ~' + Math.round(bb.sum / 10) * 10 + ' personas entre las ' + hhmm(b0) + ' y las ' + hhmm(b1) +
+        '. Llegás en ~' + bb.tr + ' min.';
+      pb.hidden = false;
+    } else pb.hidden = true;
 
     var total = rows.reduce(function (t, r) { return t + r.people; }, 0);
     var nLate = rows.filter(function (r) { return r.delay >= 15; }).length;
