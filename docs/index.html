@@ -862,17 +862,17 @@
     if (r.lugar === 'OTR') return otherTips(r);
     var tips = [], here = temp('BA'), there = r.info ? temp(r.info.key) : null;
     var boat = r.tipo === 'barco';
-    if (here !== null && there !== null) {
-      if (here - there >= 10) tips.push([['Allá hace ' + there + '° y acá ' + here + '°: van a subir abrigados. ', 0], ['Poné el aire antes.', 1]]);
-      else if (there - here >= 10) tips.push([['Allá hace ' + there + '° y acá ' + here + '°: ', 0], ['van a tener frío, apagá el aire.', 1]]);
+    // El clima va en el detalle (una sola vez). Acá: horas de vuelo y demora, que dicen cómo llegan.
+    var hrs = r.info ? r.info.o[3] : null;
+    if (!boat && (hrs || r.delay >= 30)) {
+      var why = (hrs ? '~' + String(Math.round(hrs * 2) / 2).replace('.', ',') + ' h de vuelo' : '') +
+        (r.delay >= 30 ? (hrs ? ' y ' : '') + r.delay + ' min de demora' : '');
+      if (r.delay >= 30 || hrs >= 8) tips.push([[why + ': ', 0], ['llegan cansados.', 1], [hrs >= 8 ? ' Valijas grandes: bajate a abrir el baúl y ofrecé cargar el celular.' : ' Saludo corto, sin charla larga.', 0]]);
+      else tips.push([[why + ': vuelo corto, llegan bastante enteros.', 0]]);
     }
-    if (r.delay >= 30) tips.push([['Viene ' + r.delay + ' min demorado: ', 0], ['gente cansada y apurada.', 1], [' Saludo corto, sin charla larga.', 0]]);
     if (r.info && LANG[r.info.o[2]]) {
       var L = LANG[r.info.o[2]];
       tips.push([['Puede que no hablen castellano (' + L[0] + '): ', 0], ['"' + L[1] + '"', 1]]);
-    }
-    if (r.info && r.info.o[3] >= 8) {
-      tips.push([['~' + Math.round(r.info.o[3]) + ' h de vuelo: llegan muertos y con valijas grandes. ', 0], ['Bajate a abrir el baúl y ofrecé cargar el celular.', 1]]);
     }
     if (r.info && r.info.o[4] && tips.length < 4) {
       tips.push([['Destino turístico: muchos vienen de vacaciones. Para romper el hielo: ', 0], ['"¿Qué tal ' + pretty(String(r.origen || '').split('-')[0].trim()) + '?"', 1]]);
@@ -893,6 +893,36 @@
     if (dk === 1) return 'mañana';
     return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][d.getDay()];
   }
+  // Detalle de un vuelo o barco, ordenado como un relato: de dónde viene, cuándo llega, cuánta gente, cuándo sale.
+  function flightFacts(r, P, t, here, lang) {
+    var boat = r.tipo === 'barco';
+    var clima = (t !== null ? 'allá ' + t + '°' : 'allá ?') + (here !== null ? ' · acá ' + here + '°' : '');
+    if (t !== null && here !== null) {
+      if (here - t >= 10) clima += ' → poné el aire antes';
+      else if (t - here >= 10) clima += ' → van a tener frío, apagá el aire';
+    }
+    var dl = r.delay >= 5 ? ' · demorado ' + r.delay + ' min' : r.delay <= -5 ? ' · adelantado ' + (-r.delay) + ' min' : ' · en hora';
+    var sale = ['Salen a buscar un Uber', '~' + hhmm(new Date(r.salida_gente)) + ' (' + (boat ? 'amarra + ~25 min' : r.tipo === 'I' ? 'aterriza + ~45 min por migraciones' : 'aterriza + ~20 min') + ', aprox.)'];
+    if (boat) return [
+      ['Viene de', flagOf('UY') + ' ' + (pretty(r.origen) || '?') + ', Uruguay'],
+      ['Empresa', P.id === 'CEX' ? 'Colonia Express' : 'Buquebus'],
+      ['Llega', r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?'],
+      ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
+      sale,
+      ['Clima', clima]
+    ];
+    var f = [
+      ['Viene de', (r.cc ? flagOf(r.cc) + ' ' : '') + (pretty(r.origen) || '?') + (r.cc && COUNTRY_NAME[r.cc] ? ', ' + COUNTRY_NAME[r.cc] : '')],
+      ['Vuelo', (r.vuelo || '?') + ' · ' + (r.tipo === 'I' ? 'internacional' : 'cabotaje') + (r.cuerpo === 'WB' ? ' · avión grande' : r.cuerpo === 'NB' ? ' · avión mediano' : '')],
+      ['Programado', r.hora_programada ? hhmm(new Date(r.hora_programada)) : '?'],
+      [/aterriz/i.test(r.estado || '') ? 'Aterrizó' : 'Aterriza', (r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?') + (r.hora_programada && r.hora_estimada ? dl : '')],
+      ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
+      sale,
+      ['Clima', clima]
+    ];
+    return f;
+  }
+
   function drawPanel() {
     var P = state.panel; if (!P) return;
     var pl = PLACES.filter(function (x) { return x.id === P.id; })[0];
@@ -984,21 +1014,7 @@
        ['Gente', r.tipo === 'crucero' ? '~' + r.people + ' en esta tanda' : (r.tipo === 'teatro' || r.tipo === 'boliche') ? '~' + r.people + ' buscan auto en esta tanda (salen ~' + r.gente_total + ' en total; ~' + Math.round(FIXED_SHARE[r.tipo] * 100) + '% busca auto, aprox.)' : 'mucha' + cap],
        ['Te queda', r.tr ? 'a ~' + r.tr + ' min' : '?'],
        ['Fuente', r.fuente || '?']
-      ] : [r.tipo === 'barco' ? ['Empresa', P.id === 'CEX' ? 'Colonia Express' : 'Buquebus'] : ['Vuelo', r.vuelo || '?'],
-       r.tipo === 'barco' ? ['Viene de', flagOf('UY') + ' ' + (pretty(r.origen) || '?') + ', Uruguay'] : ['Tipo', r.tipo === 'I' ? 'internacional' : 'cabotaje'],
-       ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
-       [r.tipo === 'barco' ? 'Llega' : 'Aterriza', r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?'],
-       ['Salen a buscar un Uber', '~' + hhmm(new Date(r.salida_gente)) + ' (' + (r.tipo === 'barco' ? 'amarra + ~25 min' : r.tipo === 'I' ? 'aterriza + ~45 min por migraciones' : 'aterriza + ~20 min') + ', aprox.)'],
-       ['Clima', (t !== null ? 'allá ' + t + '°' : 'allá ?') + (here !== null ? ' · acá ' + here + '°' : '')],
-       ['Programado', r.hora_programada ? hhmm(new Date(r.hora_programada)) : '?'],
-       ['Idioma', r.info ? lang : '?'],
-       ['Viaje', r.info ? '~' + String(r.info.o[3]).replace('.', ',') + ' h' : '?'],
-       r.tipo === 'barco' ? ['Barco', P.id === 'CEX' ? 'ferry rápido (~400 lugares)' : 'ferry (~900 lugares)'] :
-       ['Avión', r.cuerpo === 'WB' ? 'grande (2 pasillos)' : r.cuerpo === 'NB' ? 'mediano' : '?']
-      ].concat(r.cc ? [['País', flagOf(r.cc) + ' ' + (COUNTRY_NAME[r.cc] || r.cc)]] : [])).filter(function (f) {
-        // Barcos: detalle corto, sin datos repetidos.
-        return r.tipo !== 'barco' || ['Empresa', 'Viene de', 'Gente', 'Llega', 'Salen a buscar un Uber', 'Clima'].indexOf(f[0]) >= 0;
-      }).forEach(function (f) {
+      ] : flightFacts(r, P, t, here, lang)).forEach(function (f) {
         var d = el('div'); var bb = el('b'); bb.textContent = f[1]; d.appendChild(document.createTextNode(f[0] + ': ')); d.appendChild(bb); facts.appendChild(d);
       });
       row.appendChild(facts);
