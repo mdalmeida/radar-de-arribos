@@ -43,9 +43,9 @@
   .heat { position:absolute; left:42px; right:0; top:0; height:100%; pointer-events:none; z-index:1; }
   .glow { position:absolute; left:-14px; right:-14px; pointer-events:none; mix-blend-mode:screen;
     background:radial-gradient(closest-side, rgba(255,90,40,.38), rgba(255,140,40,.16) 55%, rgba(255,140,40,0) 100%); }
-  .dot { position:absolute; border-radius:50%; box-shadow:0 0 0 1px rgba(0,0,0,.55); pointer-events:none; z-index:3;
+  .dot { position:absolute; pointer-events:none; z-index:3;
     display:flex; align-items:center; justify-content:center; }
-  .dot svg { width:64%; height:64%; display:block; }
+  .dot svg { width:100%; height:100%; display:block; overflow:visible; filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px rgba(0,0,0,.8)); }
   .olbl { position:absolute; left:0; right:0; text-align:center; font-size:9px; line-height:1.15; color:#E5E7EB; z-index:4;
     pointer-events:none; text-shadow:0 0 3px #000, 0 0 3px #000; overflow-wrap:anywhere; }
   .flag { font-size:15px; margin-right:4px; }
@@ -122,11 +122,11 @@
   <div class="chart" id="chart"><div class="axis" id="axis"></div></div>
 
   <div class="legend">
-    <span><i class="sw" style="background:var(--int);box-shadow:0 0 0 1.5px #fff"></i>Internacional</span>
-    <span><i class="sw" style="background:var(--dom)"></i>Cabotaje</span>
+    <span><i class="sw" style="background:#F43F5E"></i>Internacional</span>
+    <span><i class="sw" style="background:#7DD3FC"></i>Cabotaje</span>
     <span><i class="sw" style="background:var(--boat);border-radius:2px"></i>Barco</span>
     <span><i class="sw" style="background:var(--otr)"></i>Crucero, partido o recital</span>
-    <span>Tamaño = gente que sale</span>
+    <span>Tamaño = gente que trae</span>
   </div>
   <div class="legend">
     <span>Gente que sale junta (en ~15 min):</span>
@@ -190,9 +190,11 @@
     ball: '<circle cx="12" cy="12" r="9" fill="none" stroke-width="2.4"/><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z"/>',
     note: '<path d="M9 17.5V6l10-2v11.5" fill="none" stroke-width="2.4"/><circle cx="6.5" cy="17.5" r="2.8"/><circle cx="16.5" cy="15.5" r="2.8"/>'
   };
+  // Color del ícono: rojo internacional, celeste cabotaje, blanco barco, naranja otros.
+  var ICON_INK = { I: '#F43F5E', D: '#7DD3FC', barco: '#F8FAFC', crucero: '#F59E0B', futbol: '#F59E0B', evento: '#F59E0B' };
   function iconFor(it) {
     var k = it.tipo === 'barco' ? 'boat' : it.tipo === 'crucero' ? 'cruise' : it.tipo === 'futbol' ? 'ball' : it.tipo === 'evento' ? 'note' : 'plane';
-    var ink = it.tipo === 'I' ? '#fff' : '#0F172A';
+    var ink = ICON_INK[it.tipo] || ICON_INK.D;
     return '<svg viewBox="0 0 24 24" fill="' + ink + '" stroke="' + ink + '" stroke-width="0" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + '</svg>';
   }
 
@@ -449,14 +451,12 @@
       col.appendChild(el('div', 'rail'));
       var lastLbl = {}, prevLbl = null;
       arr.forEach(function (a) {
-        var size = Math.max(10, Math.min(28, Math.round(2 + Math.sqrt(a.people) * 0.85)));  // área ∝ gente
+        // Tamaño del ícono según la gente que trae (avión chico, avión grande, barco grande).
+        var size = Math.max(14, Math.min(34, Math.round(6 + Math.sqrt(a.people) * 1.0)));
         var it = a.it;
         var top = TOP + Math.max(0, a.m) * pxPerMin;
         var btn = el('div', 'dot' + (a.m < a.tr ? ' far' : ''),
-          'left:calc(50% - ' + size / 2 + 'px);top:' + (top - size / 2) +
-          'px;width:' + size + 'px;height:' + size + 'px;background:' + (COLORS[it.tipo] || COLORS.D) +
-          (it.tipo === 'barco' ? ';border-radius:4px' : '') +
-          (it.tipo === 'I' ? ';box-shadow:0 0 0 1.5px #fff, 0 0 0 2.5px rgba(0,0,0,.5)' : ''));
+          'left:calc(50% - ' + size / 2 + 'px);top:' + (top - size / 2) + 'px;width:' + size + 'px;height:' + size + 'px');
         btn.innerHTML = iconFor(it);
         btn.setAttribute('aria-hidden', 'true');
         col.appendChild(btn);
