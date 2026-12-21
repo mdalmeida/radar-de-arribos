@@ -779,7 +779,7 @@
     }).map(function (it) {
       var r = Object.assign({}, it);
       r.info = multi ? null : origInfo(it.origen); r.delay = multi ? 0 : delayMin(it); r.people = estPeople(it);
-      r.cc = r.tipo === 'I' && r.info ? COUNTRY[r.info.key] || '' : '';
+      r.cc = r.tipo === 'barco' ? 'UY' : r.tipo === 'I' && r.info ? COUNTRY[r.info.key] || '' : '';  // los barcos vienen de Uruguay
       r.tr = multi ? (typeof it.lat === 'number' ? travelMin(pos, it) : null) : state.travel[P.id];
       return r;
     }).sort(function (a, b) { return new Date(a.salida_gente) - new Date(b.salida_gente); });
@@ -852,7 +852,7 @@
        ['Te queda', r.tr ? 'a ~' + r.tr + ' min' : '?'],
        ['Fuente', r.fuente || '?']
       ] : [r.tipo === 'barco' ? ['Empresa', P.id === 'CEX' ? 'Colonia Express' : 'Buquebus'] : ['Vuelo', r.vuelo || '?'],
-       r.tipo === 'barco' ? ['Viene de', pretty(r.origen) || '?'] : ['Tipo', r.tipo === 'I' ? 'internacional' : 'cabotaje'],
+       r.tipo === 'barco' ? ['Viene de', flagOf('UY') + ' ' + (pretty(r.origen) || '?') + ', Uruguay'] : ['Tipo', r.tipo === 'I' ? 'internacional' : 'cabotaje'],
        ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
        [r.tipo === 'barco' ? 'Llega' : 'Aterriza', r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?'],
        ['Salen a buscar un Uber', '~' + hhmm(new Date(r.salida_gente)) + ' (' + (r.tipo === 'barco' ? 'amarra + ~25 min' : r.tipo === 'I' ? 'aterriza + ~45 min por migraciones' : 'aterriza + ~20 min') + ', aprox.)'],
