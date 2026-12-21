@@ -98,6 +98,9 @@
   .srcs { padding:0 12px 10px; display:flex; flex-direction:column; gap:8px; }
   .srcs > div { display:flex; gap:8px; align-items:flex-start; }
   .srcs b { color:var(--fg); font-weight:600; display:block; font-size:13px; }
+  .srcs > .srcnote { flex-direction:column; align-items:flex-start; gap:6px; color:#FACC15; font-size:12.5px; line-height:1.4;
+    border-left:3px solid #FACC15; padding:2px 0 2px 9px; }
+  .srcretry { min-height:40px; padding:0 14px; border-radius:10px; border:1px solid var(--border); background:#262B34; color:var(--fg); font:inherit; font-size:13px; cursor:pointer; }
   .led { width:9px; height:9px; border-radius:50%; flex:none; margin-top:4px; }
   #reco { display:flex; align-items:center; gap:6px; width:100%; text-align:left; cursor:pointer; font:inherit; font-size:13px;
     color:#DBEAFE; background:#1E3A8A; border:1px solid #2F4FB0; border-radius:10px; padding:8px 10px; min-height:40px; }
@@ -123,11 +126,6 @@
   <div class="card" id="gpsNote" hidden style="border-color:#7a5b12">
     <span class="small" id="gpsWhy"></span>
     <button type="button" id="gpsRetry" style="align-self:flex-start;margin-top:4px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:#262B34;color:var(--fg);font:inherit;font-size:13px;cursor:pointer">Reintentar ubicación</button>
-  </div>
-
-  <div class="card" id="dataNote" hidden style="border-color:#7a5b12">
-    <span class="small" id="dataWhy"></span>
-    <button type="button" id="dataRetry" style="align-self:flex-start;margin-top:4px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:#262B34;color:var(--fg);font:inherit;font-size:13px;cursor:pointer">Reintentar ahora</button>
   </div>
 
   <button id="reco" type="button" aria-label="Sugerencia: ver el mejor lugar">
@@ -403,20 +401,17 @@
     }
 
     // Avisos de datos con cómo resolverlos
-    var dn = document.getElementById('dataNote'), dw = document.getElementById('dataWhy');
+    // (van dentro del pie "Fuentes de información", no como cartel arriba)
     var ageMin = state.data ? (now - new Date(state.data.generado_en)) / 60000 : null;
     if (!state.data && state.error) {
-      dn.hidden = false;
-      dw.textContent = !navigator.onLine
+      state.dataMsg = !navigator.onLine
         ? 'Sin internet. Cuando vuelva la señal se actualiza solo.'
         : 'Todavía no hay vuelos publicados. Si recién se instaló es normal: el robot publica cada 10 min. Si sigue así más de media hora, avisale a Marian. Se reintenta solo cada 2 min.';
     } else if (ageMin !== null && ageMin > 30) {
-      dn.hidden = false;
-      dw.textContent = 'Los datos son de hace ' + Math.round(ageMin) + ' min: el robot de GitHub viene demorado o falló. Lo que ves puede estar viejo. Se reintenta solo cada 2 min; si pasa de una hora, avisale a Marian.';
+      state.dataMsg = 'Los datos son de hace ' + Math.round(ageMin) + ' min: el robot de GitHub viene demorado o falló. Lo que ves puede estar viejo. Se reintenta solo cada 2 min; si pasa de una hora, avisale a Marian.';
     } else if (state.data && state.error) {
-      dn.hidden = false;
-      dw.textContent = 'No pude actualizar (' + (navigator.onLine ? state.error.message : 'sin internet') + '). Te muestro lo último que tenía. Se reintenta solo.';
-    } else dn.hidden = true;
+      state.dataMsg = 'No pude actualizar (' + (navigator.onLine ? state.error.message : 'sin internet') + '). Te muestro lo último que tenía. Se reintenta solo.';
+    } else state.dataMsg = '';
 
     var chart = document.getElementById('chart');
     var axis = document.getElementById('axis');
@@ -592,9 +587,14 @@
     var list = sourceList();
     var nBad = list.filter(function (s) { return s[2][0] === 'warn' || s[2][0] === 'bad'; }).length;
     Array.prototype.forEach.call(document.querySelectorAll('details.src'), function (box) {
-      box.querySelector('.srcsum').textContent = nBad ? nBad + (nBad === 1 ? ' con problemas' : ' con problemas') : 'todas andando';
-      box.querySelector('.srcsum').style.color = nBad ? '#FACC15' : '#22C55E';
+      box.querySelector('.srcsum').textContent = nBad ? nBad + ' con problemas' : state.dataMsg ? 'no pude actualizar' : 'todas andando';
+      box.querySelector('.srcsum').style.color = nBad || state.dataMsg ? '#FACC15' : '#22C55E';
       var wrap = box.querySelector('.srcs'); wrap.innerHTML = '';
+      if (state.dataMsg) {
+        var note = el('div', 'srcnote'); var p = el('span'); p.textContent = state.dataMsg; note.appendChild(p);
+        var rb = el('button', 'srcretry'); rb.type = 'button'; rb.textContent = 'Reintentar ahora';
+        rb.addEventListener('click', load); note.appendChild(rb); wrap.appendChild(note);
+      }
       list.forEach(function (s) {
         var row = el('div'); var led = el('i', 'led', 'background:' + LED[s[2][0]]);
         var t = el('div'); var b = el('b'); b.textContent = s[0];
@@ -894,7 +894,6 @@
 
   document.getElementById('back').addEventListener('click', closePanel);
   document.getElementById('gpsRetry').addEventListener('click', locate);
-  document.getElementById('dataRetry').addEventListener('click', load);
   window.addEventListener('online', load);
   document.getElementById('reco').addEventListener('click', function () {
     if (state.best) openPanel(state.best.pl.id, state.best.start, state.best.start + WINDOW_MIN, state.best.site);
