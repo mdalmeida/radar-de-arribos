@@ -865,14 +865,10 @@
     // El clima va en el detalle (una sola vez). Acá: horas de vuelo y demora, que dicen cómo llegan.
     var hrs = r.info ? r.info.o[3] : null;
     if (!boat && (hrs || r.delay >= 30)) {
-      var why = (hrs ? '~' + String(Math.round(hrs * 2) / 2).replace('.', ',') + ' h de vuelo' : '') +
+      var why = (hrs ? (hrs >= 8 ? 'Vuelo largo' : 'Vuelo corto') : '') +
         (r.delay >= 30 ? (hrs ? ' y ' : '') + r.delay + ' min de demora' : '');
       if (r.delay >= 30 || hrs >= 8) tips.push([[why + ': ', 0], ['llegan cansados.', 1], [hrs >= 8 ? ' Valijas grandes: bajate a abrir el baúl y ofrecé cargar el celular.' : ' Saludo corto, sin charla larga.', 0]]);
-      else tips.push([[why + ': vuelo corto, llegan bastante enteros.', 0]]);
-    }
-    if (r.info && LANG[r.info.o[2]]) {
-      var L = LANG[r.info.o[2]];
-      tips.push([['Puede que no hablen castellano (' + L[0] + '): ', 0], ['"' + L[1] + '"', 1]]);
+      else tips.push([[why + ': llegan bastante enteros.', 0]]);
     }
     if (r.info && r.info.o[4] && tips.length < 4) {
       tips.push([['Destino turístico: muchos vienen de vacaciones. Para romper el hielo: ', 0], ['"¿Qué tal ' + pretty(String(r.origen || '').split('-')[0].trim()) + '?"', 1]]);
@@ -913,6 +909,8 @@
     ];
     var f = [
       ['Viene de', (r.cc ? flagOf(r.cc) + ' ' : '') + (pretty(r.origen) || '?') + (r.cc && COUNTRY_NAME[r.cc] ? ', ' + COUNTRY_NAME[r.cc] : '')],
+      ['Idioma', r.info && LANG[r.info.o[2]] ? LANG[r.info.o[2]][0] + ' · decí "' + LANG[r.info.o[2]][1] + '"' : 'castellano'],
+      ['Duración', r.info ? '~' + String(Math.round(r.info.o[3] * 2) / 2).replace('.', ',') + ' h de vuelo' : '?'],
       ['Vuelo', (r.vuelo || '?') + ' · ' + (r.tipo === 'I' ? 'internacional' : 'cabotaje') + (r.cuerpo === 'WB' ? ' · avión grande' : r.cuerpo === 'NB' ? ' · avión mediano' : '')],
       ['Programado', r.hora_programada ? hhmm(new Date(r.hora_programada)) : '?'],
       [/aterriz/i.test(r.estado || '') ? 'Aterrizó' : 'Aterriza', (r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?') + (r.hora_programada && r.hora_estimada ? dl : '')],
