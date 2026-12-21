@@ -38,13 +38,14 @@
   .col { position:relative; flex:1; }
   .rail { position:absolute; z-index:2; left:50%; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--line); }
   .block { position:absolute; left:0; right:0; top:0;
+    -webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 22px), transparent); mask-image:linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
     background:repeating-linear-gradient(135deg, rgba(42,46,54,.85) 0 4px, rgba(26,29,35,.85) 4px 8px); }
-  .heat { position:absolute; left:-100%; width:300%; top:0; height:100%; pointer-events:none; z-index:1; filter:blur(7px); }
+  .heat { position:absolute; left:42px; right:0; top:0; height:100%; pointer-events:none; z-index:1; }
   .glow { position:absolute; left:-14px; right:-14px; pointer-events:none; mix-blend-mode:screen;
     background:radial-gradient(closest-side, rgba(255,90,40,.38), rgba(255,140,40,.16) 55%, rgba(255,140,40,0) 100%); }
-  .dot { position:absolute; border-radius:50%; box-shadow:0 0 0 2px var(--bg); pointer-events:none; z-index:3;
+  .dot { position:absolute; pointer-events:none; z-index:3;
     display:flex; align-items:center; justify-content:center; }
-  .dot svg { width:64%; height:64%; display:block; }
+  .dot svg { width:100%; height:100%; display:block; overflow:visible; filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px rgba(0,0,0,.8)); }
   .olbl { position:absolute; left:0; right:0; text-align:center; font-size:9px; line-height:1.15; color:#E5E7EB; z-index:4;
     pointer-events:none; text-shadow:0 0 3px #000, 0 0 3px #000; overflow-wrap:anywhere; }
   .flag { font-size:15px; margin-right:4px; }
@@ -84,6 +85,14 @@
   @media (prefers-reduced-motion: reduce) { details.row .chev { transition:none; } }
   .badge { font-size:11px; border-radius:6px; padding:3px 6px; flex:none; color:var(--muted); border:1px solid var(--border); }
   .badge.late { color:#121418; background:#FBBF24; border-color:#FBBF24; font-weight:600; }
+  details.src { background:var(--card); border:1px solid var(--border); border-radius:12px; font-size:12px; color:var(--muted); }
+  details.src > summary { list-style:none; cursor:pointer; padding:10px 12px; min-height:44px; display:flex; align-items:center; gap:8px; }
+  details.src > summary::-webkit-details-marker { display:none; }
+  details.src[open] .chev { transform:rotate(90deg); }
+  .srcs { padding:0 12px 10px; display:flex; flex-direction:column; gap:8px; }
+  .srcs > div { display:flex; gap:8px; align-items:flex-start; }
+  .srcs b { color:var(--fg); font-weight:600; display:block; font-size:13px; }
+  .led { width:9px; height:9px; border-radius:50%; flex:none; margin-top:4px; }
   .fine { font-size:11px; color:var(--muted); line-height:1.4; }
   #detail { min-height:20px; font-size:13px; color:#C9CED8; }
   .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center;
@@ -121,21 +130,22 @@
   <div class="chart" id="chart"><div class="axis" id="axis"></div></div>
 
   <div class="legend">
-    <span><i class="sw" style="background:var(--int);box-shadow:0 0 0 1.5px #fff"></i>Internacional</span>
-    <span><i class="sw" style="background:var(--dom)"></i>Cabotaje</span>
+    <span><i class="sw" style="background:#F43F5E"></i>Internacional</span>
+    <span><i class="sw" style="background:#7DD3FC"></i>Cabotaje</span>
     <span><i class="sw" style="background:var(--boat);border-radius:2px"></i>Barco</span>
     <span><i class="sw" style="background:var(--otr)"></i>Crucero, partido o recital</span>
-    <span>Tamaño = gente que sale</span>
+    <span>Tamaño = gente que trae</span>
   </div>
   <div class="legend">
-    <span>Gente saliendo junta:</span>
-    <span><i class="sw" style="border-radius:3px;background:#22C55E"></i>hasta 250</span>
-    <span><i class="sw" style="border-radius:3px;background:#FACC15"></i>250–600</span>
-    <span><i class="sw" style="border-radius:3px;background:#EF4444"></i>600–1000</span>
-    <span><i class="sw" style="border-radius:3px;background:#A855F7"></i>más de 1000</span>
+    <span>Gente que sale junta (en ~15 min):</span>
+    <span><i class="sw" style="border-radius:3px;background:#22C55E"></i>hasta 300</span>
+    <span><i class="sw" style="border-radius:3px;background:#FACC15"></i>300–600</span>
+    <span><i class="sw" style="border-radius:3px;background:#EF4444"></i>600–900</span>
+    <span><i class="sw" style="border-radius:3px;background:#A855F7"></i>más de 900</span>
     <span><i class="sw" style="border-radius:2px;width:14px;background:repeating-linear-gradient(135deg,#2A2E36 0 3px,#1A1D23 3px 6px)"></i>No llegás a tiempo</span>
   </div>
   <div id="detail">Tocá una columna para ver sus arribos de las próximas 3 horas.</div>
+  <details class="src"><summary><span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>Fuentes de información <span class="srcsum" style="margin-left:auto"></span></summary><div class="srcs"></div></details>
 </div>
 
 <div id="panel" hidden>
@@ -156,8 +166,8 @@
     </div>
     <div class="small" id="pRange" style="color:var(--muted)"></div>
     <div id="pList" style="display:flex;flex-direction:column;gap:8px"></div>
-    <div class="fine">Tocá un vuelo para ver los datos y qué tener en cuenta con esos pasajeros.</div>
-    <div class="fine">Uber te asigna el pasajero al azar: estos datos son de la tanda, no de tu pasajero. Clima: Open-Meteo.</div>
+    <div class="fine">Uber te asigna el pasajero al azar: estos datos son de la tanda, no de tu pasajero.</div>
+    <details class="src"><summary><span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>Fuentes de información <span class="srcsum" style="margin-left:auto"></span></summary><div class="srcs"></div></details>
   </div>
 </div>
 
@@ -189,9 +199,11 @@
     ball: '<circle cx="12" cy="12" r="9" fill="none" stroke-width="2.4"/><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z"/>',
     note: '<path d="M9 17.5V6l10-2v11.5" fill="none" stroke-width="2.4"/><circle cx="6.5" cy="17.5" r="2.8"/><circle cx="16.5" cy="15.5" r="2.8"/>'
   };
+  // Color del ícono: rojo internacional, celeste cabotaje, blanco barco, naranja otros.
+  var ICON_INK = { I: '#F43F5E', D: '#7DD3FC', barco: '#F8FAFC', crucero: '#F59E0B', futbol: '#F59E0B', evento: '#F59E0B' };
   function iconFor(it) {
     var k = it.tipo === 'barco' ? 'boat' : it.tipo === 'crucero' ? 'cruise' : it.tipo === 'futbol' ? 'ball' : it.tipo === 'evento' ? 'note' : 'plane';
-    var ink = it.tipo === 'I' ? '#fff' : '#0F172A';
+    var ink = ICON_INK[it.tipo] || ICON_INK.D;
     return '<svg viewBox="0 0 24 24" fill="' + ink + '" stroke="' + ink + '" stroke-width="0" stroke-linejoin="round" aria-hidden="true">' + ICONS[k] + '</svg>';
   }
 
@@ -226,7 +238,7 @@
   function loadOtros() {
     fetch(OTROS_URL + '?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (j) { state.otros = j.items || []; render(); if (state.panel) drawPanel(); })
+      .then(function (j) { state.otros = j.items || []; state.otrosFuentes = j.fuentes || {}; state.otrosGen = j.generado_en; render(); if (state.panel) drawPanel(); })
       .catch(function () { /* sin otros no es grave: la columna queda vacía */ });
   }
   function allItems() { return ((state.data && state.data.items) || []).concat(state.otros || []); }
@@ -266,7 +278,7 @@
   // Escalones: gente saliendo junta en ~20 min. Verde -> amarillo -> rojo -> violeta.
   var LEVELS = [[1000, [168, 85, 247]], [600, [239, 68, 68]], [250, [250, 204, 21]], [40, [34, 197, 94]]];
   // Color con transición suave entre escalones (centrada en cada umbral).
-  var STOPS = [[40, [34, 197, 94]], [130, [34, 197, 94]], [400, [250, 204, 21]], [460, [250, 204, 21]], [800, [239, 68, 68]], [860, [239, 68, 68]], [1200, [168, 85, 247]]];
+  var STOPS = [[40, [34, 197, 94]], [260, [34, 197, 94]], [340, [250, 204, 21]], [520, [250, 204, 21]], [640, [239, 68, 68]], [820, [239, 68, 68]], [960, [168, 85, 247]]];
   function smoothColor(d) {
     if (d <= STOPS[0][0]) return STOPS[0][1];
     for (var i = 1; i < STOPS.length; i++) {
@@ -281,42 +293,65 @@
     for (var i = 0; i < LEVELS.length; i++) if (d >= LEVELS[i][0]) return LEVELS[i][1];
     return null;
   }
-  // Cada arribo irradia un círculo degradé desde su punto. Donde los círculos se pisan,
-  // la gente se suma y el color sube de escalón: verde, amarillo, rojo, violeta.
-  function heatCanvas(arr, tr, pxPerMin, top, height, colW) {
+  // Calor: un solo lienzo para todo el gráfico. En cada altura, el color dice cuánta gente sale
+  // junta en ~15 min alrededor de esa hora: una ráfaga de vuelos seguidos sube de color.
+  // Ancho de la ventana gaussiana: sigma*raíz(2π) ≈ 40 min.
+  var HEAT_SIGMA_MIN = 16;
+  function smooth01(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+  function drawHeat(chart, cols, colW, pxPerMin, top) {
     var cv = el('canvas', 'heat');
     var dpr = Math.min(2, window.devicePixelRatio || 1);
-    var W = Math.max(10, Math.round(colW * 3 * dpr)), H = Math.max(1, Math.round(height * dpr));
+    var W = Math.max(10, Math.round(colW * cols.length * dpr)), H = Math.max(1, Math.round(chart.clientHeight * dpr));
     cv.width = W; cv.height = H;
-    pxPerMin *= dpr; top *= dpr;
     var ctx = cv.getContext('2d');
-    var pts = arr.filter(function (a) { return a.m >= tr; }).map(function (a) {
-      // Un estadio lleno ya es "violeta": más gente no agranda la mancha.
-      var p = Math.min(a.people, 1400);
-      var r = (16 + Math.sqrt(p) * 1.3) * dpr;                   // radio del círculo (px)
-      return { y: top + a.m * pxPerMin, p: p, s2: 2 * (r / 2.2) * (r / 2.2), r: r };
-    });
-    if (!pts.length) return cv;
-    var img = ctx.createImageData(W, H), data = img.data, cx = W / 2;
+    var img = ctx.createImageData(W, H), data = img.data;
+    var sx = Math.min(colW * 0.42, 30) * dpr, sx2 = 2 * sx * sx;
+    var sm2 = 2 * HEAT_SIGMA_MIN * HEAT_SIGMA_MIN;
+    var reach = Math.ceil(sx * 3);
+    // perfil horizontal (igual para todas las columnas)
+    // por fila y columna: gente (en 40 min) y si se llega a tiempo (desvanecido, sin corte)
+    var dens = cols.map(function () { return new Float32Array(H); });
+    var mul = cols.map(function () { return new Float32Array(H); });
     for (var y = 0; y < H; y++) {
-      var near = pts.filter(function (q) { return Math.abs(q.y - y) < q.r * 1.8; });
-      if (!near.length) continue;
-      for (var x = 0; x < W; x++) {
-        var dx = x - cx, d = 0;
-        for (var i = 0; i < near.length; i++) {
-          var dy = y - near[i].y;
-          d += near[i].p * Math.exp(-(dx * dx + dy * dy) / near[i].s2);
-        }
-        if (d < 6) continue;
-        var c = smoothColor(d);
-        // Borde que se desvanece de a poco (sin corte).
-        var a = d < 25 ? 0.12 * Math.pow((d - 6) / 19, 1.5) : Math.min(0.7, 0.12 + 0.58 * Math.min(1, (d - 25) / 140));
-        var k = (y * W + x) * 4;
-        data[k] = c[0] | 0; data[k + 1] = c[1] | 0; data[k + 2] = c[2] | 0; data[k + 3] = Math.round(a * 255);
-      }
+      var m = (y / dpr - top) / pxPerMin;
+      cols.forEach(function (c, ci) {
+        var best = 0, bestMul = 1;
+        c.groups.forEach(function (g) {
+          var d = 0;
+          for (var i = 0; i < g.pts.length; i++) {
+            var dm = m - g.pts[i].m;
+            if (dm < 0) dm = -dm;
+            if (dm >= 11) continue;
+            // Ventana corta (~15 min, bordes suaves): vuelos muy seguidos suben de color.
+            d += g.pts[i].p * (dm <= 4 ? 1 : 1 - smooth01((dm - 4) / 7));
+          }
+          if (d > best) { best = d; bestMul = 0.3 + 0.7 * smooth01((m - g.tr + 8) / 16); }
+        });
+        dens[ci][y] = best; mul[ci][y] = bestMul;
+      });
     }
+    cols.forEach(function (c, ci) {
+      var cx = Math.round((ci + 0.5) * colW * dpr);
+      for (var y = 0; y < H; y++) {
+        var d0 = dens[ci][y]; if (d0 < 8) continue;
+        var mm = mul[ci][y];
+        // Más gente = mancha más ancha (hasta casi el ancho de la columna).
+        var w = (6 + 18 * Math.sqrt(Math.min(1, d0 / 900))) * dpr, w2 = 2 * w * w, R = Math.min(reach, Math.ceil(w * 3));
+        for (var dx = -R; dx <= R; dx++) {
+          var x = cx + dx; if (x < 0 || x >= W) continue;
+          var d = d0 * Math.exp(-dx * dx / w2);
+          if (d < 8) continue;
+          var col = smoothColor(d);
+          var a = 0.6 * Math.pow(smooth01((d - 8) / 500), 0.7) * mm;
+          var o = (y * W + x) * 4;
+          // si dos columnas se tocan, gana la más fuerte
+          if (data[o + 3] >= a * 255) continue;
+          data[o] = col[0] | 0; data[o + 1] = col[1] | 0; data[o + 2] = col[2] | 0; data[o + 3] = Math.round(a * 255);
+        }
+      }
+    });
     ctx.putImageData(img, 0, 0);
-    return cv;
+    chart.appendChild(cv);
   }
 
   // ---------- dibujo
@@ -389,6 +424,9 @@
     var items = allItems();
     var best = null;
 
+    var heatCols = [];
+    var colW = (chart.clientWidth - 42) / PLACES.length;
+    Array.prototype.slice.call(chart.querySelectorAll('canvas.heat')).forEach(function (n) { n.remove(); });
     PLACES.forEach(function (pl) {
       var tr = pl.multi ? null : travelMin(pos, pl);
       var h = el('button', 'head'); h.type = 'button';
@@ -397,7 +435,6 @@
       var s = el('div', 't'); s.textContent = pl.multi ? '\u00a0' : 'a ' + tr + ' min';
       h.appendChild(n); h.appendChild(s); heads.appendChild(h);
 
-      var colW = (chart.clientWidth - 42) / PLACES.length;
       var col = el('div', 'col');
       col.setAttribute('role', 'button'); col.tabIndex = 0;
       col.setAttribute('aria-label', 'Ver arribos de ' + pl.name);
@@ -415,22 +452,20 @@
       // Grupos: en "Otros" cada sitio suma su propio calor (un partido en River no se suma a un crucero).
       var groups = {};
       arr.forEach(function (a) { (groups[a.site] = groups[a.site] || []).push(a); });
-      Object.keys(groups).forEach(function (k) {
-        var g = groups[k];
-        col.appendChild(heatCanvas(g, g[0].tr, pxPerMin, TOP, chart.clientHeight, colW));
-      });
+      heatCols.push({ groups: Object.keys(groups).map(function (k) {
+        // Un estadio lleno ya es violeta: más gente no cambia nada.
+        return { tr: groups[k][0].tr, pts: groups[k].map(function (a) { return { m: a.m, p: Math.min(a.people, 2000) }; }) };
+      }) });
       if (!pl.multi) col.appendChild(el('div', 'block', 'height:' + (TOP + Math.min(tr, SPAN_MIN) * pxPerMin) + 'px'));
       col.appendChild(el('div', 'rail'));
       var lastLbl = {}, prevLbl = null;
       arr.forEach(function (a) {
-        var size = Math.max(16, Math.min(30, Math.round(14 + a.people / 40)));
+        // Tamaño del ícono según la gente que trae (avión chico, avión grande, barco grande).
+        var size = Math.max(14, Math.min(34, Math.round(6 + Math.sqrt(a.people) * 1.0)));
         var it = a.it;
         var top = TOP + Math.max(0, a.m) * pxPerMin;
         var btn = el('div', 'dot' + (a.m < a.tr ? ' far' : ''),
-          'left:calc(50% - ' + size / 2 + 'px);top:' + (top - size / 2) +
-          'px;width:' + size + 'px;height:' + size + 'px;background:' + (COLORS[it.tipo] || COLORS.D) +
-          (it.tipo === 'barco' ? ';border-radius:5px' : '') +
-          (it.tipo === 'I' ? ';box-shadow:0 0 0 2px #fff, 0 0 0 3px var(--bg)' : ''));
+          'left:calc(50% - ' + size / 2 + 'px);top:' + (top - size / 2) + 'px;width:' + size + 'px;height:' + size + 'px');
         btn.innerHTML = iconFor(it);
         btn.setAttribute('aria-hidden', 'true');
         col.appendChild(btn);
@@ -468,6 +503,7 @@
         }
       });
     });
+    drawHeat(chart, heatCols, colW, pxPerMin, TOP);
     chart.appendChild(el('div', 'nowline', 'top:' + TOP + 'px'));
 
     if (!items.length) {
@@ -480,8 +516,7 @@
     if (best) {
       var a = new Date(now.getTime() + best.start * 60000), z = new Date(a.getTime() + WINDOW_MIN * 60000);
       big.textContent = (best.site || best.pl.name) + ', ' + hhmm(a) + ' a ' + hhmm(z);
-      small.textContent = 'Salen ~' + Math.round(best.sum / 10) * 10 + ' personas en ' + WINDOW_MIN +
-        ' min. Llegás en ~' + best.tr + ' min.';
+      small.textContent = 'Llegan a la puerta ~' + Math.round(best.sum / 10) * 10 + ' personas en ese horario. Llegás en ~' + best.tr + ' min.';
       state.best = best;
       document.getElementById('recoMore').hidden = false;
     } else {
@@ -490,6 +525,58 @@
       state.best = null;
       document.getElementById('recoMore').hidden = true;
     }
+    drawSources();
+  }
+
+  // ---------- Fuentes de información: de dónde sale cada dato y si está andando
+  function ago(d) {
+    var m = Math.round((new Date() - d) / 60000);
+    return m < 1 ? 'recién' : m < 60 ? 'hace ' + m + ' min' : 'hace ' + Math.round(m / 60) + ' h';
+  }
+  function sourceList() {
+    var items = (state.data && state.data.items) || [], ot = state.otros || [];
+    var gen = state.data ? new Date(state.data.generado_en) : null;
+    var fresh = gen && (new Date() - gen) < 30 * 60000;
+    var cnt = function (arr, f) { return arr.filter(f).length; };
+    var robot = function (n, what) {
+      if (!gen) return ['bad', 'sin datos: el robot todavía no publicó'];
+      if (!fresh) return ['warn', 'datos viejos (' + ago(gen) + '): el robot no está corriendo'];
+      return n ? ['ok', n + ' ' + (n === 1 ? what.replace(/s$/, '') : what) + ' · ' + ago(gen)] : ['warn', 'sin ' + what + ' en este momento'];
+    };
+    var of = state.otrosFuentes || {};
+    var otro = function (tipo, what) {
+      var n = cnt(ot, function (i) { return i.tipo === tipo; });
+      if (!of[tipo]) return ['bad', state.otrosGen ? 'no respondió en la última lectura' : 'sin datos todavía'];
+      return n ? ['ok', n + ' ' + what + ' en las próximas 48 h · leído ' + ago(new Date(of[tipo]))]
+               : ['ok', 'anda, pero no hay ' + what + ' en las próximas 48 h · leído ' + ago(new Date(of[tipo]))];
+    };
+    var wx = Object.keys(state.wx).filter(function (k) { return typeof state.wx[k].t === 'number'; }).length;
+    return [
+      ['Vuelos de Ezeiza y Aeroparque', 'Aeropuertos Argentina (AA2000)', robot(cnt(items, function (i) { return i.lugar === 'EZE' || i.lugar === 'AEP'; }), 'vuelos')],
+      ['Buquebus', 'buquebus.com (arribos del día)', robot(cnt(items, function (i) { return i.lugar === 'BQB'; }), 'barcos')],
+      ['Colonia Express', 'Horarios oficiales cargados a mano (vigentes hasta 31/05/2027)', ['ok', 'tabla fija, no se consulta']],
+      ['Cruceros', 'CruiseMapper (calendario del puerto)', otro('crucero', 'escalas')],
+      ['Fútbol', 'ESPN (Liga, Copa Argentina, Libertadores, Sudamericana)', otro('futbol', 'partidos')],
+      ['Recitales y shows', 'Songkick (agenda de Buenos Aires)', otro('evento', 'shows')],
+      ['Clima', 'Open-Meteo', wx ? ['ok', 'andando'] : ['idle', 'se consulta al abrir un lugar']]
+    ];
+  }
+  var LED = { ok: '#22C55E', warn: '#FACC15', bad: '#EF4444', idle: '#6B7280' };
+  function drawSources() {
+    var list = sourceList();
+    var nBad = list.filter(function (s) { return s[2][0] === 'warn' || s[2][0] === 'bad'; }).length;
+    Array.prototype.forEach.call(document.querySelectorAll('details.src'), function (box) {
+      box.querySelector('.srcsum').textContent = nBad ? nBad + (nBad === 1 ? ' con problemas' : ' con problemas') : 'todas andando';
+      box.querySelector('.srcsum').style.color = nBad ? '#FACC15' : '#22C55E';
+      var wrap = box.querySelector('.srcs'); wrap.innerHTML = '';
+      list.forEach(function (s) {
+        var row = el('div'); var led = el('i', 'led', 'background:' + LED[s[2][0]]);
+        var t = el('div'); var b = el('b'); b.textContent = s[0];
+        var f = el('div'); f.textContent = s[1];
+        var st = el('div'); st.textContent = s[2][1]; st.style.color = s[2][0] === 'ok' || s[2][0] === 'idle' ? '#C9CED8' : LED[s[2][0]];
+        t.appendChild(b); t.appendChild(f); t.appendChild(st); row.appendChild(led); row.appendChild(t); wrap.appendChild(row);
+      });
+    });
   }
 
   // ---------- "Ir a…": vuelos de la tanda y datos para los pasajeros
@@ -581,6 +668,7 @@
           }
         });
         if (state.panel) drawPanel();
+        drawSources();
       })
       .catch(function () {});
   }
@@ -721,20 +809,25 @@
        ['Qué', OTHER_TYPES[r.tipo] || 'Otro'],
        ['Dónde', r.sitio || '?'],
        [r.tipo === 'crucero' ? 'Amarra' : 'Empieza', r.inicio ? hhmm(new Date(r.inicio)) : '?'],
-       ['Sale gente', '~' + hhmm(new Date(r.salida_gente)) + ' (estimado)'],
+       ['Salen a buscar un Uber', '~' + hhmm(new Date(r.salida_gente)) + ' (estimado)'],
        ['Gente', r.tipo === 'crucero' ? '~' + r.people + ' en esta tanda' : 'mucha' + cap],
        ['Te queda', r.tr ? 'a ~' + r.tr + ' min' : '?'],
        ['Fuente', r.fuente || '?']
-      ] : [['Vuelo', r.vuelo || (r.tipo === 'barco' ? 'barco' : '?')],
-       ['Tipo', r.tipo === 'I' ? 'internacional' : r.tipo === 'barco' ? 'barco' : 'cabotaje'],
+      ] : [r.tipo === 'barco' ? ['Empresa', P.id === 'CEX' ? 'Colonia Express' : 'Buquebus'] : ['Vuelo', r.vuelo || '?'],
+       r.tipo === 'barco' ? ['Viene de', pretty(r.origen) || '?'] : ['Tipo', r.tipo === 'I' ? 'internacional' : 'cabotaje'],
        ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
-       [r.tipo === 'barco' ? 'Llega' : 'Aterriza', (r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?') + ' · sale ~' + hhmm(new Date(r.salida_gente))],
+       [r.tipo === 'barco' ? 'Llega' : 'Aterriza', r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?'],
+       ['Salen a buscar un Uber', '~' + hhmm(new Date(r.salida_gente)) + ' (' + (r.tipo === 'barco' ? 'amarra + ~25 min' : r.tipo === 'I' ? 'aterriza + ~45 min por migraciones' : 'aterriza + ~20 min') + ', aprox.)'],
        ['Clima', (t !== null ? 'allá ' + t + '°' : 'allá ?') + (here !== null ? ' · acá ' + here + '°' : '')],
        ['Programado', r.hora_programada ? hhmm(new Date(r.hora_programada)) : '?'],
        ['Idioma', r.info ? lang : '?'],
        ['Viaje', r.info ? '~' + String(r.info.o[3]).replace('.', ',') + ' h' : '?'],
-       ['Avión', r.tipo === 'barco' ? 'barco' : r.cuerpo === 'WB' ? 'grande (2 pasillos)' : r.cuerpo === 'NB' ? 'mediano' : '?']
-      ].concat(r.cc ? [['País', flagOf(r.cc) + ' ' + (COUNTRY_NAME[r.cc] || r.cc)]] : [])).forEach(function (f) {
+       r.tipo === 'barco' ? ['Barco', P.id === 'CEX' ? 'ferry rápido (~400 lugares)' : 'ferry (~900 lugares)'] :
+       ['Avión', r.cuerpo === 'WB' ? 'grande (2 pasillos)' : r.cuerpo === 'NB' ? 'mediano' : '?']
+      ].concat(r.cc ? [['País', flagOf(r.cc) + ' ' + (COUNTRY_NAME[r.cc] || r.cc)]] : [])).filter(function (f) {
+        // Barcos: detalle corto, sin datos repetidos.
+        return r.tipo !== 'barco' || ['Empresa', 'Viene de', 'Gente', 'Llega', 'Salen a buscar un Uber', 'Clima'].indexOf(f[0]) >= 0;
+      }).forEach(function (f) {
         var d = el('div'); var bb = el('b'); bb.textContent = f[1]; d.appendChild(document.createTextNode(f[0])); d.appendChild(bb); facts.appendChild(d);
       });
       row.appendChild(facts);
