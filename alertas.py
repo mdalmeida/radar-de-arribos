@@ -9,6 +9,8 @@ Fuentes (gratis):
   - Lluvia: Open-Meteo (pronóstico cada 15 min), sin clave.
   - Paros: titulares de Google News (RSS) filtrados por palabras. No hay
     ninguna fuente oficial de paros: el aviso lleva el link a la nota.
+  - Cortes de calles: titulares de Google News (marchas, obras, eventos que
+    cierran calles en la Ciudad), con link a la nota.
   - Subte: API de Transporte de la Ciudad (alertas del subte). Necesita
     clave gratis: SUBTE_CLIENT_ID y SUBTE_CLIENT_SECRET. Sin clave, se saltea.
 
@@ -59,7 +61,20 @@ MODOS = [  # (clave, nombre, palabras sin tildes)
     ("general", "paro general", ("paro general", "cgt")),
 ]
 # Titulares que hablan de un paro que NO va (se levantó, conciliación, etc.).
-NO_VA = ("levant", "conciliacion obligatoria", "no habra paro", "sin paro", "suspend", "desactiv", "posterg")
+NO_VA = ("levant", "conciliacion obligatoria", "no habra paro", "sin paro", "suspend", "desactiv", "posterg",
+         "se baja", "no adhier", "no adhiere", "no se suma", "no para", "funcionara con normalidad", "funcionan con normalidad")
+
+# Cortes de calles anunciados (marchas, obras, eventos). El tránsito en vivo no: el navegador ya lo resuelve.
+CORTES_HORAS = 24
+CORTES_PAUSA_H = 6          # como mucho un aviso de cortes cada 6 h
+CORTES_MAX = 4
+CORTES_QUERY = ('("corte de transito" OR "cortes de transito" OR "calles cortadas" OR "cortes de calles" OR marcha OR movilizacion) '
+                '("9 de Julio" OR "Plaza de Mayo" OR Congreso OR Obelisco OR CABA OR "Ciudad de Buenos Aires" OR Panamericana OR "General Paz" OR "Puente Pueyrredon")')
+CORTES_LUGARES = ("9 de julio", "plaza de mayo", "congreso", "obelisco", "avenida de mayo", "av. de mayo", "corrientes",
+                  "libertador", "panamericana", "general paz", "autopista", "caba", "microcentro", "puente pueyrredon",
+                  "ciudad de buenos aires", "porten", "constitucion", "retiro", "plaza de los dos congresos")
+# Titulares de cortes que no son de calles de acá.
+CORTES_EXCLUIR = ("corte de luz", "cortes de luz", "corte de agua", "cortes de agua", "rosario", "cordoba", "mendoza", "mar del plata")
 
 SUBTE_URL = "https://apitransporte.buenosaires.gob.ar/subtes/serviceAlerts?json=1&client_id={id}&client_secret={secret}"
 # Alertas del subte que son de largo plazo (obras, estaciones cerradas por meses): no se avisan.
@@ -182,68 +197,113 @@ def eventos_cerca(empieza, hasta):
     return out
 
 
-# ------------------------------------------------------------------ paros
-def check_paros(now, st, ntfy, out):
-    url = ("https://news.google.com/rss/search?q=" + urllib.parse.quote(PAROS_QUERY + " when:2d")
+# ------------------------------------------------------------------ noticias
+def noticias(query, fixture, horas):
+    """Titulares de Google News de las últimas `horas`, más nuevos primero."""
+    url = ("https://news.google.com/rss/search?q=" + urllib.parse.quote(query + " when:2d")
            + "&hl=es-419&gl=AR&ceid=AR:es-419")
-    root = ET.fromstring(get(url, "paros.xml"))
-    notas = []
+    root = ET.fromstring(get(url, fixture))
+    now = datetime.now(TZ) if not os.environ.get("NOW") else datetime.fromisoformat(os.environ["NOW"]).replace(tzinfo=TZ)
+    out, vistos = [], set()
     for it in root.iter("item"):
         titulo = html.unescape(it.findtext("title") or "").strip()
-        link = (it.findtext("link") or "").strip()
         fuente = (it.findtext("source") or "").strip()
         try:
             fecha = parsedate_to_datetime(it.findtext("pubDate")).astimezone(TZ)
         except (TypeError, ValueError):
             continue
-        if now - fecha > timedelta(hours=PAROS_HORAS) or fecha > now + timedelta(hours=1):
+        if now - fecha > timedelta(hours=horas) or fecha > now + timedelta(hours=1):
             continue
-        # Google pone " - Medio" al final del título.
-        if fuente and titulo.endswith(" - " + fuente):
+        if fuente and titulo.endswith(" - " + fuente):  # Google pone " - Medio" al final
             titulo = titulo[: -len(fuente) - 3]
-        t = sin_tildes(titulo)
+        clave = sin_tildes(titulo)[:70]
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        out.append({"titulo": titulo, "link": (it.findtext("link") or "").strip(), "fuente": fuente,
+                    "fecha": iso(fecha), "t": sin_tildes(titulo)})
+    out.sort(key=lambda n: n["fecha"], reverse=True)
+    return out
+
+
+def _limpiar(d, now, dias=7):
+    for k in list(d):
+        if now.timestamp() - d[k] > dias * 86400:
+            del d[k]
+
+
+# ------------------------------------------------------------------ paros
+def check_paros(now, st, ntfy, out):
+    notas = []
+    for n in noticias(PAROS_QUERY, "paros.xml", PAROS_HORAS):
+        t = n.pop("t")
         if not re.search(r"\b(paro|huelga|medida de fuerza|retencion de tareas)\b", t):
             continue
         modo = next((k for k, _n, pal in MODOS if any(re.search(r"\b" + p, t) for p in pal)), None)
-        if not modo:
-            continue
-        notas.append({"modo": modo, "titulo": titulo, "link": link, "fuente": fuente,
-                      "fecha": iso(fecha), "no_va": any(p in t for p in NO_VA)})
-    notas.sort(key=lambda n: n["fecha"], reverse=True)
+        if modo:
+            notas.append({**n, "modo": modo, "no_va": any(p in t for p in NO_VA)})
 
     # Una línea por tipo de paro: la nota más nueva manda (si dice que se levantó, se levantó).
     resumen = []
     for k, nombre, _ in MODOS:
         de_este = [n for n in notas if n["modo"] == k]
-        if not de_este:
-            continue
-        ultima = de_este[0]
-        resumen.append({**ultima, "nombre": nombre, "notas": len(de_este)})
+        if de_este:
+            resumen.append({**de_este[0], "nombre": nombre, "notas": len(de_este)})
     out["paros"] = resumen
 
+    # Un solo aviso por corrida con todo lo nuevo.
     avisados = st.setdefault("paros_avisados", {})
+    va, no_va = [], []
     for r in resumen:
         clave = r["modo"] + (":no_va" if r["no_va"] else "")
         prev = avisados.get(clave)
         if prev and now.timestamp() - prev < PAROS_REPETIR_H * 3600:
             continue
-        if r["no_va"]:
-            # Solo avisar que se levantó si antes avisamos que había paro.
-            if not avisados.get(r["modo"]):
-                continue
-            avisados[clave] = now.timestamp()
-            ntfy.send(f"Se levantaría el paro de {r['nombre']}", f"{r['titulo']}\n({r['fuente']})",
-                      3, ["white_check_mark"], r["link"])
-            continue
+        if r["no_va"] and not avisados.get(r["modo"]):
+            continue  # avisar que se levantó solo si antes avisamos que había paro
         avisados[clave] = now.timestamp()
-        msg = (f"{r['titulo']}\n({r['fuente']})\n"
-               "Si se confirma, mucha gente va a buscar auto: conviene salir más temprano. "
-               "Tocá el aviso para leer la nota.")
-        ntfy.send(f"Posible paro de {r['nombre']}", msg, 4, ["rotating_light"], r["link"])
-    # Limpiar lo viejo.
-    for k in list(avisados):
-        if now.timestamp() - avisados[k] > 7 * 86400:
-            del avisados[k]
+        (no_va if r["no_va"] else va).append(r)
+    if va:
+        nombres = ", ".join(r["nombre"] for r in va)
+        lineas = [f"· {r['nombre'].capitalize()}: {r['titulo']} ({r['fuente']})" for r in va]
+        lineas.append("Si se confirma, mucha gente va a buscar auto: conviene salir más temprano. "
+                      "Tocá el aviso para leer la primera nota; el resto está en la página.")
+        ntfy.send(f"Posible paro: {nombres}", "\n".join(lineas), 4, ["rotating_light"], va[0]["link"])
+    if no_va:
+        nombres = ", ".join(r["nombre"] for r in no_va)
+        lineas = [f"· {r['titulo']} ({r['fuente']})" for r in no_va]
+        ntfy.send(f"Se levantaría el paro: {nombres}", "\n".join(lineas), 3, ["white_check_mark"], no_va[0]["link"])
+    _limpiar(avisados, now)
+
+
+# ------------------------------------------------------- cortes de calles
+def check_cortes(now, st, ntfy, out):
+    lista = []
+    for n in noticias(CORTES_QUERY, "cortes.xml", CORTES_HORAS):
+        t = n.pop("t")
+        if not re.search(r"\b(cort|marcha|moviliz|manifest|desvio|calles cerradas|piquete)", t):
+            continue
+        if not any(re.search(r"\b" + p, t) for p in CORTES_LUGARES):
+            continue
+        if any(p in t for p in CORTES_EXCLUIR):
+            continue
+        lista.append(n)
+        if len(lista) >= CORTES_MAX:
+            break
+    out["cortes"] = lista
+
+    avisados = st.setdefault("cortes_avisados", {})
+    nuevos = [n for n in lista if sin_tildes(n["titulo"])[:70] not in avisados]
+    for n in nuevos:
+        avisados[sin_tildes(n["titulo"])[:70]] = now.timestamp()
+    _limpiar(avisados, now, 3)
+    ultimo = st.get("cortes_ultimo_aviso")
+    if not nuevos or (ultimo and now.timestamp() - ultimo < CORTES_PAUSA_H * 3600):
+        return
+    st["cortes_ultimo_aviso"] = now.timestamp()
+    lineas = [f"· {n['titulo']} ({n['fuente']})" for n in nuevos]
+    lineas.append("Gente que no llega en bondi y calles cerradas: planificá por dónde moverte. Tocá para leer la nota.")
+    ntfy.send("Cortes de calles anunciados", "\n".join(lineas), 3, ["construction"], nuevos[0]["link"])
 
 
 # ------------------------------------------------------------------ subte
@@ -318,8 +378,8 @@ def main():
             st = json.load(f)
     except (OSError, ValueError):
         st = {}
-    out = {"generado_en": iso(now), "lluvia": None, "paros": [], "subte": None, "fuentes": {}}
-    for nombre, fn in (("lluvia", check_lluvia), ("paros", check_paros), ("subte", check_subte)):
+    out = {"generado_en": iso(now), "lluvia": None, "paros": [], "cortes": [], "subte": None, "fuentes": {}}
+    for nombre, fn in (("lluvia", check_lluvia), ("paros", check_paros), ("cortes", check_cortes), ("subte", check_subte)):
         try:
             r = fn(now, st, ntfy, out)
             out["fuentes"][nombre] = {"ok": r is not False, "leido": iso(now), "sin_clave": r is False}
