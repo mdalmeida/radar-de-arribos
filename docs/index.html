@@ -29,7 +29,7 @@
   .warn { color:#FBBF24; }
   .heads, .chart { display:flex; padding-left:42px; }
   .heads > div { flex:1; text-align:center; min-width:0; }
-  .heads .n { font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .heads .n { font-size:12px; font-weight:700; letter-spacing:-.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .heads .t { font-size:11px; color:var(--muted); margin-top:2px; }
   .chart { position:relative; padding-left:0; overflow:visible; flex:none; }
   .axis { position:relative; width:42px; flex:none; }
@@ -60,7 +60,12 @@
     display:flex; flex-direction:column; gap:4px; }
   .card .big { font-size:17px; font-weight:700; }
   .card .small { font-size:13px; color:#C9CED8; line-height:1.4; }
-  button.head { background:none; border:0; color:inherit; font:inherit; padding:4px 0; cursor:pointer; flex:1; min-width:0; min-height:44px; }
+  .heads { gap:3px; }
+  button.head { background:#1E222A; border:1px solid #3A4150; border-radius:10px; color:inherit; font:inherit; padding:5px 0 4px; cursor:pointer;
+    flex:1; min-width:0; min-height:48px; box-shadow:0 2px 0 #0B0D10; }
+  button.head:active { transform:translateY(1px); box-shadow:none; }
+  .heads .go { color:#9db4ff; font-weight:600; }
+  .tapHint { font-size:11px; color:#9db4ff; text-align:center; padding-left:42px; margin-top:-4px; }
   button.card { text-align:left; color:inherit; font:inherit; cursor:pointer; width:100%; }
   .more { font-size:12px; color:#9db4ff; margin-top:2px; }
   #panel { position:fixed; inset:0; background:var(--bg); overflow-y:auto; z-index:10;
@@ -80,8 +85,8 @@
   details.row > summary::-webkit-details-marker { display:none; }
   details.row .chev { color:var(--muted); transition:transform .15s; flex:none; margin-top:2px; }
   details.row[open] .chev { transform:rotate(90deg); }
-  .facts { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px 12px; padding:0 12px 4px 70px; font-size:12px; color:var(--muted); }
-  .facts b { display:block; color:var(--fg); font-size:13px; font-weight:600; }
+  .facts { display:flex; flex-direction:column; gap:5px; padding:0 12px 4px 70px; font-size:13px; color:var(--muted); line-height:1.35; }
+  .facts b { color:var(--fg); font-weight:600; }
   .tips { padding:8px 12px 12px 70px; display:flex; flex-direction:column; gap:6px; }
   @media (prefers-reduced-motion: reduce) { details.row .chev { transition:none; } }
   .badge { font-size:11px; border-radius:6px; padding:3px 6px; flex:none; color:var(--muted); border:1px solid var(--border); }
@@ -94,6 +99,11 @@
   .srcs > div { display:flex; gap:8px; align-items:flex-start; }
   .srcs b { color:var(--fg); font-weight:600; display:block; font-size:13px; }
   .led { width:9px; height:9px; border-radius:50%; flex:none; margin-top:4px; }
+  #reco { display:flex; align-items:center; gap:6px; width:100%; text-align:left; cursor:pointer; font:inherit; font-size:13px;
+    color:#DBEAFE; background:#1E3A8A; border:1px solid #2F4FB0; border-radius:10px; padding:8px 10px; min-height:40px; }
+  #recoBig { font-weight:700; color:#fff; white-space:nowrap; }
+  #recoSmall { color:#BFDBFE; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  #recoMore { margin-left:auto; color:#fff; font-size:16px; }
   .fine { font-size:11px; color:var(--muted); line-height:1.4; }
   #detail { min-height:20px; font-size:13px; color:#C9CED8; }
   .empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center;
@@ -120,11 +130,11 @@
     <button type="button" id="dataRetry" style="align-self:flex-start;margin-top:4px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:#262B34;color:var(--fg);font:inherit;font-size:13px;cursor:pointer">Reintentar ahora</button>
   </div>
 
-  <button class="card" id="reco" type="button">
-    <span class="kicker">Mejor jugada ahora</span>
-    <span class="big" id="recoBig">Calculando…</span>
-    <span class="small" id="recoSmall"></span>
-    <span class="more" id="recoMore" hidden>Ver vuelos y datos para los pasajeros ›</span>
+  <button id="reco" type="button" aria-label="Sugerencia: ver el mejor lugar">
+    <span aria-hidden="true">👉</span>
+    <span id="recoBig">Calculando…</span>
+    <span id="recoSmall"></span>
+    <span id="recoMore" hidden aria-hidden="true">›</span>
   </button>
 
   <div class="heads" id="heads"></div>
@@ -146,7 +156,6 @@
     <span><i class="sw" style="border-radius:3px;background:#A855F7"></i>más de 900</span>
     <span><i class="sw" style="border-radius:2px;width:14px;background:repeating-linear-gradient(135deg,#2A2E36 0 3px,#1A1D23 3px 6px)"></i>No llegás a tiempo</span>
   </div>
-  <div id="detail">Tocá una columna para ver sus arribos de las próximas 3 horas.</div>
   <details class="src"><summary><span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>Fuentes de información <span class="srcsum" style="margin-left:auto"></span></summary><div class="srcs"></div></details>
 </div>
 
@@ -160,13 +169,13 @@
         <div class="kicker">Ir a</div>
         <h1 id="pName"></h1>
       </div>
-      <div class="where" id="pWhere" style="margin-left:auto"></div>
     </div>
-    <div class="card">
-      <div class="kicker">La tanda</div>
+    <div class="card" style="gap:6px">
+      <div class="big" id="pBest" style="font-size:15px"></div>
       <div class="small" id="pSum"></div>
+      <div class="small" id="pWhere" style="color:var(--muted)"></div>
+      <div class="small" id="pRange" style="color:var(--muted)"></div>
     </div>
-    <div class="small" id="pRange" style="color:var(--muted)"></div>
     <div id="pList" style="display:flex;flex-direction:column;gap:8px"></div>
     <div class="fine">Uber te asigna el pasajero al azar: estos datos son de la tanda, no de tu pasajero.</div>
     <details class="src"><summary><span class="chev"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span>Fuentes de información <span class="srcsum" style="margin-left:auto"></span></summary><div class="srcs"></div></details>
@@ -421,9 +430,9 @@
     // ejes
     var ticks = [{ m: 0, label: 'Ahora', now: true }];
     var first = new Date(now); first.setSeconds(0, 0);
-    var mm = first.getMinutes(); var add = 30 - (mm % 30);
-    for (var t = add - 60; t < SPAN_MIN; t += 30) {
-      if (t < -PAST_MIN || Math.abs(t) < 12) continue;
+    var mm = first.getMinutes(); var add = 15 - (mm % 15);
+    for (var t = add - 45; t < SPAN_MIN; t += 15) {
+      if (t < -PAST_MIN || Math.abs(t) < 7) continue;
       ticks.push({ m: t, label: hhmm(new Date(now.getTime() + t * 60000)) });
     }
     ticks.forEach(function (tk) {
@@ -437,14 +446,17 @@
     var best = null;
 
     var heatCols = [];
+    var bestBy = {};
+    state.bestBy = bestBy;
     var colW = (chart.clientWidth - 42) / PLACES.length;
     Array.prototype.slice.call(chart.querySelectorAll('canvas.heat')).forEach(function (n) { n.remove(); });
     PLACES.forEach(function (pl) {
       var tr = pl.multi ? null : travelMin(pos, pl);
       var h = el('button', 'head'); h.type = 'button';
       h.addEventListener('click', function () { openPanel(pl.id, 0, SPAN_MIN); });
-      var n = el('div', 'n'); n.textContent = pl.name;
-      var s = el('div', 't'); s.textContent = pl.multi ? '\u00a0' : 'a ' + tr + ' min';
+      var n = el('div', 'n'); n.textContent = pl.name; if (pl.name.length > 9) { n.style.fontSize = '10.5px'; n.style.letterSpacing = '-.4px'; }
+      var s = el('div', 't'); s.textContent = pl.multi ? 'ver ' : 'a ' + tr + ' min ';
+      var go = el('span', 'go'); go.textContent = '›'; s.appendChild(go);
       h.appendChild(n); h.appendChild(s); heads.appendChild(h);
 
       var col = el('div', 'col');
@@ -509,9 +521,10 @@
           g.forEach(function (a) { if (a.m >= start && a.m < start + WINDOW_MIN) sum += a.people; });
           // Puntaje: gente por minuto invertido (manejar hasta ahí + esperar).
           var score = sum / (start + WINDOW_MIN);
-          if (sum > 0 && (!best || score > best.score)) {
-            best = { pl: pl, start: start, sum: sum, tr: gtr, score: score, site: pl.multi ? k : null };
-          }
+          var cand = { pl: pl, start: start, sum: sum, tr: gtr, score: score, site: pl.multi ? k : null };
+          if (sum > 0 && (!best || score > best.score)) best = cand;
+          var bk = pl.multi ? 'OTR|' + k : pl.id;
+          if (sum > 0 && (!bestBy[bk] || score > bestBy[bk].score)) bestBy[bk] = cand;
         }
       });
     });
@@ -528,12 +541,12 @@
     var big = document.getElementById('recoBig'), small = document.getElementById('recoSmall');
     if (best) {
       var a = new Date(now.getTime() + best.start * 60000), z = new Date(a.getTime() + WINDOW_MIN * 60000);
-      big.textContent = (best.site || best.pl.name) + ', ' + hhmm(a) + ' a ' + hhmm(z);
-      small.textContent = 'Llegan a la puerta ~' + Math.round(best.sum / 10) * 10 + ' personas en ese horario. Llegás en ~' + best.tr + ' min.';
+      big.textContent = String(best.site || best.pl.name).split(' (')[0] + ' ' + hhmm(a) + '–' + hhmm(z);
+      small.textContent = '· ~' + Math.round(best.sum / 10) * 10 + ' personas';
       state.best = best;
       document.getElementById('recoMore').hidden = false;
     } else {
-      big.textContent = items.length ? 'Nada fuerte en las próximas 3 horas' : '—';
+      big.textContent = items.length ? 'Nada fuerte en las próximas 3 horas' : 'Cargando…';
       small.textContent = '';
       state.best = null;
       document.getElementById('recoMore').hidden = true;
@@ -766,7 +779,7 @@
     }).map(function (it) {
       var r = Object.assign({}, it);
       r.info = multi ? null : origInfo(it.origen); r.delay = multi ? 0 : delayMin(it); r.people = estPeople(it);
-      r.cc = r.tipo === 'I' && r.info ? COUNTRY[r.info.key] || '' : '';
+      r.cc = r.tipo === 'barco' ? 'UY' : r.tipo === 'I' && r.info ? COUNTRY[r.info.key] || '' : '';  // los barcos vienen de Uruguay
       r.tr = multi ? (typeof it.lat === 'number' ? travelMin(pos, it) : null) : state.travel[P.id];
       return r;
     }).sort(function (a, b) { return new Date(a.salida_gente) - new Date(b.salida_gente); });
@@ -778,11 +791,23 @@
     document.getElementById('pName').textContent = P.site ? String(P.site).split(' (')[0] : pl.name;
     var here = temp('BA');
     var trTxt = multi ? (P.site && rows[0] && rows[0].tr ? 'a ' + rows[0].tr + ' min' : 'cruceros, partidos y shows') : 'a ' + (state.travel[P.id] || '?') + ' min';
-    document.getElementById('pWhere').textContent = trTxt + (here !== null ? ' · acá ' + here + '°' : '');
+    document.getElementById('pWhere').textContent = here !== null ? 'Acá hace ' + here + '°.' : '';
     var a = new Date(now.getTime() + P.start * 60000), z = new Date(now.getTime() + P.end * 60000);
     document.getElementById('pRange').textContent = rows.length
       ? 'Arribos de ' + hhmm(a) + ' a ' + hhmm(z) + ' (' + rows.length + '). La hora es cuando la gente sale por la puerta.'
       : 'No hay arribos de ' + hhmm(a) + ' a ' + hhmm(z) + '.';
+
+    // Mejor momento para estar ahí (misma cuenta que la sugerencia de la pantalla principal).
+    var bb = state.bestBy && state.bestBy[P.site ? 'OTR|' + P.site : P.id];
+    if (!bb && multi && state.bestBy) Object.keys(state.bestBy).forEach(function (k) {
+      if (k.indexOf('OTR|') === 0 && (!bb || state.bestBy[k].score > bb.score)) bb = state.bestBy[k];
+    });
+    var pb = document.getElementById('pBest');
+    if (bb) {
+      var b0 = new Date(now.getTime() + bb.start * 60000), b1 = new Date(b0.getTime() + WINDOW_MIN * 60000);
+      pb.textContent = 'Llegan a la puerta ~' + Math.round(bb.sum / 10) * 10 + ' personas entre las ' + hhmm(b0) + ' y las ' + hhmm(b1) +
+        '. Llegás en ~' + bb.tr + ' min.';
+    } else pb.textContent = multi ? 'Cruceros, partidos y shows' : 'Te queda ' + trTxt + '.';
 
     var total = rows.reduce(function (t, r) { return t + r.people; }, 0);
     var nLate = rows.filter(function (r) { return r.delay >= 15; }).length;
@@ -827,7 +852,7 @@
        ['Te queda', r.tr ? 'a ~' + r.tr + ' min' : '?'],
        ['Fuente', r.fuente || '?']
       ] : [r.tipo === 'barco' ? ['Empresa', P.id === 'CEX' ? 'Colonia Express' : 'Buquebus'] : ['Vuelo', r.vuelo || '?'],
-       r.tipo === 'barco' ? ['Viene de', pretty(r.origen) || '?'] : ['Tipo', r.tipo === 'I' ? 'internacional' : 'cabotaje'],
+       r.tipo === 'barco' ? ['Viene de', flagOf('UY') + ' ' + (pretty(r.origen) || '?') + ', Uruguay'] : ['Tipo', r.tipo === 'I' ? 'internacional' : 'cabotaje'],
        ['Gente', '~' + r.people + (r.pasajeros ? '' : ' (estimado)')],
        [r.tipo === 'barco' ? 'Llega' : 'Aterriza', r.hora_estimada ? hhmm(new Date(r.hora_estimada)) : '?'],
        ['Salen a buscar un Uber', '~' + hhmm(new Date(r.salida_gente)) + ' (' + (r.tipo === 'barco' ? 'amarra + ~25 min' : r.tipo === 'I' ? 'aterriza + ~45 min por migraciones' : 'aterriza + ~20 min') + ', aprox.)'],
@@ -841,7 +866,7 @@
         // Barcos: detalle corto, sin datos repetidos.
         return r.tipo !== 'barco' || ['Empresa', 'Viene de', 'Gente', 'Llega', 'Salen a buscar un Uber', 'Clima'].indexOf(f[0]) >= 0;
       }).forEach(function (f) {
-        var d = el('div'); var bb = el('b'); bb.textContent = f[1]; d.appendChild(document.createTextNode(f[0])); d.appendChild(bb); facts.appendChild(d);
+        var d = el('div'); var bb = el('b'); bb.textContent = f[1]; d.appendChild(document.createTextNode(f[0] + ': ')); d.appendChild(bb); facts.appendChild(d);
       });
       row.appendChild(facts);
       var tips = el('div', 'tips');
