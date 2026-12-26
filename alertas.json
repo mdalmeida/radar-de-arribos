@@ -1,0 +1,57 @@
+{
+ "generado_en": "2026-12-26T18:11-03:00",
+ "lluvia": {
+  "llueve_ya": false,
+  "empieza": null,
+  "hasta": null,
+  "fuerte": false,
+  "mm_max_15": 0.0
+ },
+ "paros": [
+  {
+   "titulo": "Paro de colectivos en Córdoba: varias líneas circulan con demoras y restricciones",
+   "link": "https://news.google.com/rss/articles/CBMivwFBVV95cUxQR3JiRUNMWUF0SDVrRkZ2Qm84czlCZXUxdHJfbW03czZxaFY3c0poS2ROVW9RbTduLWFQNndhUDRHMjhRbkFrQ3FVbEpKbVR0Q2NCem01VUVUX1BnLWFLSWw2N2NDeEVCUzJVbWZrczRHS0R0MmZGUmxRSV9kaTRzZ1ZNYkJ2TFVacTdxelNRZ3R0RGZKVkFvX0MtZDNIc2ZubDJlQWtVZHltM3dpZVl4SHdqaU81dXJDb0laQXE1MA?oc=5",
+   "fuente": "https://infosantiago.com.ar/",
+   "fecha": "2026-12-26T11:08-03:00",
+   "modo": "colectivos",
+   "no_va": false,
+   "nombre": "colectivos",
+   "notas": 2
+  },
+  {
+   "titulo": "El Sarmiento reanudó el servicio con demoras tras la medida de fuerza por la muerte de un operario",
+   "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNZDY1d2FJMkUwMHh5YnpSUnpaTWtwTVRUSl9lMzhWYlM3bHE1WTQ0QzFmc2o5UHBRRFlHTHJFWVppSVdwU1lqZWNNX2NSdnpCRFFoZGRHVm9PaWlXSVR1WGVhYUhCdU1PSERnMmlpekt4UzFGanZrakFlbGhYTnp4alRBWnk3RXgzc29yQjNock1MS2JvUHJuYU4wemY1bEFVdVVOY3pzOG9Vc256Z05ieTl3RndfQWM4U0FjTTZXdmNRakx3WW5zMw?oc=5",
+   "fuente": "somosciclico.com",
+   "fecha": "2026-12-26T08:28-03:00",
+   "modo": "trenes",
+   "no_va": false,
+   "nombre": "trenes",
+   "notas": 10
+  },
+  {
+   "titulo": "Jorge Sola puso en duda el paro general: \"Quizás un paro de 24 horas no sea hoy la herramienta más eficaz\"",
+   "link": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxOeXhfQjlrdHI0aDVpZ3lrQ1JCNHNRQUJ1eHBmTUdVQXhwY0dwekZMOXVOYjFCSDNRU2czMmpmSkRGQmk1TDlFTkxSbWVMZlpxMHpJVi01a19xbGozT19SanIwMTZBaXRqZGdpMFYzWU85R3UwYkRiTVVnZmJBQUctWjRqb19ZN1hiQ2kxUDQtVzdFbF9lbF9ZbXYxOUN6NnVITGJIOXBET0VsdDh0MGkzd2pXM3d3VW5JUlc4X0ZxX3JIR1hFak5QeVlydE9JSFItOU1FQ0J5eHZSQVZ6WTlwUkZn?oc=5",
+   "fuente": "Perfil",
+   "fecha": "2026-12-26T15:24-03:00",
+   "modo": "general",
+   "no_va": false,
+   "nombre": "paro general",
+   "notas": 3
+  }
+ ],
+ "cortes": [],
+ "fuentes": {
+  "lluvia": {
+   "ok": true,
+   "leido": "2026-12-26T18:11-03:00"
+  },
+  "paros": {
+   "ok": true,
+   "leido": "2026-12-26T18:11-03:00"
+  },
+  "cortes": {
+   "ok": false,
+   "error": "HTTP Error 429: Too Many Requests"
+  }
+ }
+}
