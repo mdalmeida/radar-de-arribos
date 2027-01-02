@@ -1,0 +1,47 @@
+{
+ "generado_en": "2027-01-02T08:11-03:00",
+ "lluvia": {
+  "llueve_ya": false,
+  "empieza": null,
+  "hasta": null,
+  "fuerte": false,
+  "mm_max_15": 0.0
+ },
+ "paros": [
+  {
+   "titulo": "El primer paro de colectivos del año amenaza con complicar a los pasajeros",
+   "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQVE5abkFiYWpqNnFSZ251cC1kbnVpelBEaXRnMHlEcjZtU2FiaHdfeXFnOHhITzM0VVBKbERqWDBiY1BnS2RXM1JYbl8ydnJNYkctdXFqLU9BakxiOGd1dVljckVLb2tSMjZMYzgwd290cXlVOXdPOVZrdHBaWW9lM3kyUURNZVlfcGRhS05MNkRiNXF6d1NVWEZVOVI3dnNSd0s2QVBEdkQ2MzlkS2tjWkJMTQ?oc=5",
+   "fuente": "Norte Corrientes",
+   "fecha": "2027-01-02T03:28-03:00",
+   "modo": "colectivos",
+   "no_va": false,
+   "nombre": "colectivos",
+   "notas": 3
+  },
+  {
+   "titulo": "Jerónimo anticipó que el paro de la CGT podría escalar: “Va a ser una medida progresiva”",
+   "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNOHR3TE14VG5zYmJIMks0OTMzdDJnUUQ3Y1VtcXdFUzdHa3FDWktPUWl0Q0d1TDhpR2tFQzdDSmgwVVh4MUJjVFBlNlFvRERPYy1OeHF2aktYMXE4NzhINHg2T1h3c0VuUmJGSnZ5Z25GS3ExZndib1FYY1p3YnNyUzh2N0dZMzczS040VXB1eWJhRjc5cW9VZmJhRzVHWDdsWUxlZXNvREtZalBiTEhfMEEyUGFZR29vdFE?oc=5",
+   "fuente": "DeGremiales.com",
+   "fecha": "2027-01-01T11:32-03:00",
+   "modo": "general",
+   "no_va": false,
+   "nombre": "paro general",
+   "notas": 1
+  }
+ ],
+ "cortes": [],
+ "fuentes": {
+  "lluvia": {
+   "ok": true,
+   "leido": "2027-01-02T08:11-03:00"
+  },
+  "paros": {
+   "ok": true,
+   "leido": "2027-01-02T08:11-03:00"
+  },
+  "cortes": {
+   "ok": true,
+   "leido": "2027-01-02T08:11-03:00"
+  }
+ }
+}

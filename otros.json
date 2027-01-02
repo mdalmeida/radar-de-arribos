@@ -1,0 +1,137 @@
+{
+ "generado_en": "2027-01-02T08:11-03:00",
+ "fuentes": {
+  "crucero": "2027-01-02T02:21-03:00",
+  "futbol": "2027-01-02T07:31-03:00",
+  "evento": "2027-01-02T02:21-03:00"
+ },
+ "items": [
+  {
+   "lugar": "OTR",
+   "tipo": "crucero",
+   "sitio": "Cruceros (Puerto Nuevo)",
+   "lat": -34.578,
+   "lon": -58.376,
+   "titulo": "Viking Polaris (bajan tanda 1 de 3)",
+   "inicio": "2027-01-02T07:00-03:00",
+   "salida_gente": "2027-01-02T08:00-03:00",
+   "pasajeros_est": 100,
+   "fuente": "CruiseMapper",
+   "capacidad": 380
+  },
+  {
+   "lugar": "OTR",
+   "tipo": "crucero",
+   "sitio": "Cruceros (Puerto Nuevo)",
+   "lat": -34.578,
+   "lon": -58.376,
+   "titulo": "Celebrity Equinox (bajan tanda 3 de 3)",
+   "inicio": "2027-01-02T05:00-03:00",
+   "salida_gente": "2027-01-02T08:00-03:00",
+   "pasajeros_est": 710,
+   "fuente": "CruiseMapper",
+   "capacidad": 2850
+  },
+  {
+   "lugar": "OTR",
+   "tipo": "crucero",
+   "sitio": "Cruceros (Puerto Nuevo)",
+   "lat": -34.578,
+   "lon": -58.376,
+   "titulo": "Viking Polaris (bajan tanda 2 de 3)",
+   "inicio": "2027-01-02T07:00-03:00",
+   "salida_gente": "2027-01-02T09:00-03:00",
+   "pasajeros_est": 100,
+   "fuente": "CruiseMapper",
+   "capacidad": 380
+  },
+  {
+   "lugar": "OTR",
+   "tipo": "crucero",
+   "sitio": "Cruceros (Puerto Nuevo)",
+   "lat": -34.578,
+   "lon": -58.376,
+   "titulo": "National Geographic Endurance (bajan tanda 1 de 3)",
+   "inicio": "2027-01-02T08:00-03:00",
+   "salida_gente": "2027-01-02T09:00-03:00",
+   "pasajeros_est": 80,
+   "fuente": "CruiseMapper"
+  },
+  {
+   "lugar": "OTR",
+   "tipo": "crucero",
+   "sitio": "Cruceros (Puerto Nuevo)",
+   "lat": -34.578,
+   "lon": -58.376,
+   "titulo": "Viking Polaris (bajan tanda 3 de 3)",
+   "inicio": "2027-01-02T07:00-03:00",
+   "salida_gente": "2027-01-02T10:00-03:00",
+   "pasajeros_est": 100,
+   "fuente": "CruiseMapper",
+   "capacidad": 380
+  },
+  {
+   "lugar": "OTR",
+   "tipo": "crucero",
+   "sitio": "Cruceros (Puerto Nuevo)",
+   "lat": -34.578,
+   "lon": -58.376,
+   "titulo": "National Geographic Endurance (bajan tanda 2 de 3)",
+   "inicio": "2027-01-02T08:00-03:00",
+   "salida_gente": "2027-01-02T10:00-03:00",
+   "pasajeros_est": 80,
+   "fuente": "CruiseMapper"
+  },
+  {
+   "lugar": "OTR",
+   "tipo": "crucero",
+   "sitio": "Cruceros (Puerto Nuevo)",
+   "lat": -34.578,
+   "lon": -58.376,
+   "titulo": "National Geographic Endurance (bajan tanda 3 de 3)",
+   "inicio": "2027-01-02T08:00-03:00",
+   "salida_gente": "2027-01-02T11:00-03:00",
+   "pasajeros_est": 80,
+   "fuente": "CruiseMapper"
+  },
+  {
+   "lugar": "OTR",
+   "tipo": "crucero",
+   "sitio": "Cruceros (Puerto Nuevo)",
+   "lat": -34.578,
+   "lon": -58.376,
+   "titulo": "Viking Polaris (bajan tanda 1 de 3)",
+   "inicio": "2027-01-03T07:00-03:00",
+   "salida_gente": "2027-01-03T08:00-03:00",
+   "pasajeros_est": 100,
+   "fuente": "CruiseMapper",
+   "capacidad": 380
+  },
+  {
+   "lugar": "OTR",
+   "tipo": "crucero",
+   "sitio": "Cruceros (Puerto Nuevo)",
+   "lat": -34.578,
+   "lon": -58.376,
+   "titulo": "Viking Polaris (bajan tanda 2 de 3)",
+   "inicio": "2027-01-03T07:00-03:00",
+   "salida_gente": "2027-01-03T09:00-03:00",
+   "pasajeros_est": 100,
+   "fuente": "CruiseMapper",
+   "capacidad": 380
+  },
+  {
+   "lugar": "OTR",
+   "tipo": "crucero",
+   "sitio": "Cruceros (Puerto Nuevo)",
+   "lat": -34.578,
+   "lon": -58.376,
+   "titulo": "Viking Polaris (bajan tanda 3 de 3)",
+   "inicio": "2027-01-03T07:00-03:00",
+   "salida_gente": "2027-01-03T10:00-03:00",
+   "pasajeros_est": 100,
+   "fuente": "CruiseMapper",
+   "capacidad": 380
+  }
+ ]
+}
